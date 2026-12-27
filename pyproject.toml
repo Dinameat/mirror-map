@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mirror-map"
+version = "0.1.0"
+description = "Educational CLI for synthetic garment-size recommendations and body landmark anchors for a virtual mirror."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+authors = [
+    { name = "Dina Torabi", email = "dina.torabi@gmail.com" },
+]
+license = { text = "GPL-3.0-or-later" }
+classifiers = [
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Homepage = "https://github.com/Dinameat/mirror-map"
+
+[project.scripts]
+mirror-map = "mirror_map:main"
+
+[tool.setuptools]
+py-modules = ["mirror_map"]

@@ -1,0 +1,21 @@
+garment_id,garment_name,garment_type,size,bust_cm,waist_cm,hips_cm,shoulder_cm,sleeve_cm,inseam_cm
+G01,linen shirt,shirt,XS,100,,,40,59,
+G01,linen shirt,shirt,S,106,,,41.5,60,
+G01,linen shirt,shirt,M,112,,,43,61,
+G01,linen shirt,shirt,L,118,,,44.5,62,
+G01,linen shirt,shirt,XL,124,,,46,63,
+G02,utility jacket,jacket,XS,104,,,41,60,
+G02,utility jacket,jacket,S,110,,,42.5,61,
+G02,utility jacket,jacket,M,116,,,44,62,
+G02,utility jacket,jacket,L,122,,,45.5,63,
+G02,utility jacket,jacket,XL,128,,,47,64,
+G03,wrap dress,dress,XS,86,68,94,37,,
+G03,wrap dress,dress,S,90,72,98,38,,
+G03,wrap dress,dress,M,94,76,102,39,,
+G03,wrap dress,dress,L,98,80,106,40,,
+G03,wrap dress,dress,XL,102,84,110,41,,
+G04,wide-leg trousers,trousers,XS,,64,90,,,78
+G04,wide-leg trousers,trousers,S,,68,94,,,79
+G04,wide-leg trousers,trousers,M,,72,98,,,80
+G04,wide-leg trousers,trousers,L,,76,102,,,81
+G04,wide-leg trousers,trousers,XL,,80,106,,,82

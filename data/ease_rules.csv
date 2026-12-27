@@ -1,0 +1,14 @@
+garment_type,landmark,min_ease_cm,max_ease_cm
+shirt,bust,10,18
+shirt,shoulder,1,3
+shirt,sleeve,1,4
+jacket,bust,12,20
+jacket,shoulder,2,4
+jacket,sleeve,1,4
+dress,bust,2,6
+dress,waist,0,4
+dress,hips,2,6
+dress,shoulder,0,2
+trousers,waist,0,3
+trousers,hips,4,8
+trousers,inseam,0,2
