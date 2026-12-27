@@ -108,12 +108,16 @@ The program stops with `Error: ...` on stderr when:
 - a file is missing, cannot be read, is not valid UTF-8, has no header, or lacks a required column;
 - there are no profiles, no ease rules or no garment sizes;
 - a row has the wrong number of fields, or an empty ID, name, size or garment type;
-- a `profile_id` is duplicated, or a (`garment_id`, `size`) pair is duplicated;
+- a `profile_id` is duplicated, a `garment_id` is reused with different letter case (`G1` and `g1`), or a (`garment_id`, `size`) pair is duplicated;
 - a size row uses a different `garment_name` or `garment_type` than another size of the same garment;
 - a garment type is not in `ease_rules.csv`, or a garment measures a landmark with no rule for its type;
 - a garment measures no landmark, or two sizes of the same garment measure different sets of landmarks;
 - a body measurement, garment measurement, ease limit or height is not a number, is not positive (ease limits must be ≥ 0), or `min_ease_cm > max_ease_cm`;
 - an ease rule uses an unknown landmark or is duplicated;
 - a `profile` or `garment` argument names something that is not in the data (letter case and stray spaces are ignored).
+
+## Commands
+
+`summary`, `profiles`, `ease`, `matrix`, `size PROFILE`, `fit PROFILE GARMENT` and `anchors PROFILE`. `matrix` prints one row per profile and one column per garment with the recommended size and either `ok` or the total violation; its `--json` has `garments` and `rows`, each cell carrying `recommended_size`, `status`, `total_violation_cm` and an `issues` list such as `waist:loose(+1)`.
 
 Command-line usage errors (unknown command, missing arguments, unknown option) exit with code 1.

@@ -1001,6 +1001,13 @@ class MirrorMapTests(unittest.TestCase):
         self._custom(profiles=["P1,Ann,170,38,90,72,98,78,58", "P1,Bea,160,36,84,68,92,74,55"])
         self._assert_data_error(("profiles",), "duplicate profile_id 'P1'")
 
+    def test_profile_ids_differing_only_in_case_are_rejected(self) -> None:
+        # Profile IDs are matched without regard to letter case, so two IDs that differ
+        # only in case would make a lookup silently pick one of them.
+        self._custom(profiles=["P1,Ann,170,38,90,72,98,78,58", "p1,Bea,160,36,84,68,92,74,55"])
+        self._assert_data_error(("size", "P1"), "profile_id 'p1' differs only in letter case from 'P1'")
+        self._assert_data_error(("size", "Bea"), "differs only in letter case")
+
     def test_profiles_file_with_only_blank_lines(self) -> None:
         _write(self.profiles_path, PROFILE_HEADER, [""])
         self._assert_data_error(("profiles",), "no body profiles found")
@@ -1086,6 +1093,15 @@ class MirrorMapTests(unittest.TestCase):
                 self._custom(sizes=rows)
                 self._assert_data_error(("summary",), needle)
 
+    def test_garment_ids_differing_only_in_case_are_rejected(self) -> None:
+        self._custom(
+            sizes=[
+                _size("G1", "shirt one", "shirt", "S", bust="100", shoulder="39.5", sleeve="59"),
+                _size("g1", "shirt two", "shirt", "S", bust="106", shoulder="41", sleeve="60"),
+            ]
+        )
+        self._assert_data_error(("matrix",), "garment_id 'g1' differs only in letter case from 'G1'")
+
     def test_same_size_name_allowed_on_different_garments(self) -> None:
         self._custom(
             sizes=[
@@ -1122,6 +1138,49 @@ class MirrorMapTests(unittest.TestCase):
         code, out, err = _run(self._args("summary"))
         self.assertEqual((code, out), (2, ""))
         self.assertIn(f"{self.profiles_path}:3: inseam_cm must be positive, got '0'", err)
+
+
+
+    def test_shipped_matrix_text(self) -> None:
+        code, out, err = _run(["matrix"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(
+            out.splitlines(),
+            [
+                "Profile     G01 (linen shirt)  G02 (utility jacket)  G03 (wrap dress)  G04 (wide-leg trousers)  Clean",
+                "----------  -----------------  --------------------  ----------------  -----------------------  -----",
+                "BP_01 Ava   S (ok)             XS (ok)               M (ok)            L (off 2cm)              3/4",
+                "BP_02 Mina  XS (off 1cm)       XS (off 2cm)          XS (ok)           M (off 6cm)              1/4",
+                "BP_03 Sara  M (off 1cm)        M (ok)                XL (off 1cm)      XL (off 2cm)             1/4",
+                "BP_04 Nora  XS (ok)            XS (ok)               M (ok)            XL (off 5cm)             3/4",
+            ],
+        )
+
+    def test_shipped_matrix_json(self) -> None:
+        _, data = self._ok_default("matrix", "--json")
+        self.assertEqual(
+            data["garments"],
+            [
+                {"garment_id": "G01", "garment_name": "linen shirt"},
+                {"garment_id": "G02", "garment_name": "utility jacket"},
+                {"garment_id": "G03", "garment_name": "wrap dress"},
+                {"garment_id": "G04", "garment_name": "wide-leg trousers"},
+            ],
+        )
+        self.assertEqual(len(data["rows"]), 4)
+        ava_row = data["rows"][0]
+        self.assertEqual(ava_row["profile_id"], "BP_01")
+        self.assertEqual(ava_row["clean_fits"], 3)
+        self.assertEqual(ava_row["garments_total"], 4)
+        self.assertEqual(
+            [(f["garment_id"], f["recommended_size"], f["status"], f["issues"]) for f in ava_row["fits"]],
+            [
+                ("G01", "S", "fits", []),
+                ("G02", "XS", "fits", []),
+                ("G03", "M", "fits", []),
+                ("G04", "L", "no clean fit", ["waist:loose(+1)", "inseam:loose(+1)"]),
+            ],
+        )
 
 
 if __name__ == "__main__":

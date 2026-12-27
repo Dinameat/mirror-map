@@ -16,7 +16,8 @@ import csv
 import json
 import sys
 from collections import defaultdict
-from dataclasses import dataclass
+from collections.abc import Iterator
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Context, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, NoReturn
@@ -52,6 +53,8 @@ SIZE_COLUMNS = (
 
 # Landmarks in body order (top to bottom for the circumference/length ones).
 LANDMARKS = ("bust", "waist", "hips", "shoulder", "sleeve", "inseam")
+LANDMARK_INDEX = {name: idx for idx, name in enumerate(LANDMARKS)}
+
 # Which body measurement each garment landmark is compared against.
 LANDMARK_BODY_FIELD = {
     "bust": "bust_cm",
@@ -81,6 +84,11 @@ ANCHOR_FRACTIONS = (
     ("knee", Decimal("0.285")),
     ("ankle", Decimal("0.039")),
 )
+
+# Wide enough that rounding a very large or very precise measurement never overflows
+# the default 28-digit context.
+_WIDE = Context(prec=60)
+_TWO = Decimal(2)
 
 
 class MapDataError(Exception):
@@ -114,10 +122,10 @@ class EaseRule:
     landmark: str
     min_ease_cm: Decimal
     max_ease_cm: Decimal
+    midpoint: Decimal = field(init=False)
 
-    @property
-    def midpoint(self) -> Decimal:
-        return (self.min_ease_cm + self.max_ease_cm) / Decimal(2)
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "midpoint", (self.min_ease_cm + self.max_ease_cm) / _TWO)
 
 
 @dataclass(frozen=True)
@@ -133,36 +141,31 @@ class SizeRow:
 # --------------------------------------------------------------------------- #
 # Parsing helpers
 # --------------------------------------------------------------------------- #
-def _parse_decimal(raw: str, field: str, context: str) -> Decimal:
+def _parse_decimal(raw: str, field_name: str, context: str) -> Decimal:
     text = raw.strip()
     if not text or "_" in text:
-        raise MapDataError(f"{context}: invalid {field} {raw!r}")
+        raise MapDataError(f"{context}: invalid {field_name} {raw!r}")
     try:
         value = Decimal(text)
     except InvalidOperation as exc:
-        raise MapDataError(f"{context}: invalid {field} {raw!r}") from exc
+        raise MapDataError(f"{context}: invalid {field_name} {raw!r}") from exc
     if not value.is_finite():
-        raise MapDataError(f"{context}: invalid {field} {raw!r}")
+        raise MapDataError(f"{context}: invalid {field_name} {raw!r}")
     return value
 
 
-def _parse_positive_decimal(raw: str, field: str, context: str) -> Decimal:
-    value = _parse_decimal(raw, field, context)
+def _parse_positive_decimal(raw: str, field_name: str, context: str) -> Decimal:
+    value = _parse_decimal(raw, field_name, context)
     if value <= 0:
-        raise MapDataError(f"{context}: {field} must be positive, got {raw.strip()!r}")
+        raise MapDataError(f"{context}: {field_name} must be positive, got {raw.strip()!r}")
     return value
 
 
-def _parse_non_negative_decimal(raw: str, field: str, context: str) -> Decimal:
-    value = _parse_decimal(raw, field, context)
+def _parse_non_negative_decimal(raw: str, field_name: str, context: str) -> Decimal:
+    value = _parse_decimal(raw, field_name, context)
     if value < 0:
-        raise MapDataError(f"{context}: {field} must be zero or more, got {raw.strip()!r}")
+        raise MapDataError(f"{context}: {field_name} must be zero or more, got {raw.strip()!r}")
     return value
-
-
-# Wide enough that rounding a very large or very precise measurement never overflows
-# the default 28-digit context.
-_WIDE = Context(prec=60)
 
 
 def _out(value: Decimal, places: int) -> float:
@@ -180,73 +183,72 @@ def _num(value: Decimal) -> str:
 # --------------------------------------------------------------------------- #
 # CSV loading and validation
 # --------------------------------------------------------------------------- #
-def _open_csv(path: Path, label: str):
+def _iter_csv_rows(
+    path: Path, label: str, expected: tuple[str, ...]
+) -> Iterator[tuple[str, dict[str, str]]]:
     if not path.exists():
         raise MapDataError(f"Missing {label} file: {path}")
     try:
-        return path.open("r", encoding="utf-8-sig", newline="")
-    except OSError as exc:
-        raise MapDataError(f"{path}: cannot open file ({exc})") from exc
-
-
-def _validate_columns(fieldnames: list[str] | None, expected: tuple[str, ...], path: Path) -> None:
-    if not fieldnames:
-        raise MapDataError(f"{path}: missing CSV header")
-    missing = [col for col in expected if col not in fieldnames]
-    if missing:
-        raise MapDataError(f"{path}: missing required columns: {', '.join(missing)}")
-
-
-def _check_row_shape(row: dict[Any, Any], expected: tuple[str, ...], context: str) -> None:
-    if None in row or any(v is None for v in row.values()):
-        raise MapDataError(
-            f"{context}: malformed row (expected {len(expected)} columns: {', '.join(expected)})"
-        )
-
-
-def load_profiles(path: Path) -> list[Profile]:
-    profiles: list[Profile] = []
-    seen_ids: set[str] = set()
-    try:
-        with _open_csv(path, "body profiles") as handle:
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
             reader = csv.DictReader(handle)
-            _validate_columns(reader.fieldnames, PROFILE_COLUMNS, path)
+            if not reader.fieldnames:
+                raise MapDataError(f"{path}: missing CSV header")
+            missing = [col for col in expected if col not in reader.fieldnames]
+            if missing:
+                raise MapDataError(f"{path}: missing required columns: {', '.join(missing)}")
             for row_num, row in enumerate(reader, start=2):
                 context = f"{path}:{row_num}"
-                _check_row_shape(row, PROFILE_COLUMNS, context)
-                profile_id = row["profile_id"].strip()
-                if not profile_id:
-                    raise MapDataError(f"{context}: empty profile_id")
-                if profile_id in seen_ids:
-                    raise MapDataError(f"{context}: duplicate profile_id {profile_id!r}")
-                profile_name = row["profile_name"].strip()
-                if not profile_name:
-                    raise MapDataError(f"{context}: empty profile_name for {profile_id}")
-                values = {
-                    field: _parse_positive_decimal(row[field], field, context)
-                    for field in PROFILE_COLUMNS
-                    if field.endswith("_cm")
-                }
-                seen_ids.add(profile_id)
-                profiles.append(
-                    Profile(
-                        profile_id=profile_id,
-                        profile_name=profile_name,
-                        height_cm=values["height_cm"],
-                        shoulder_cm=values["shoulder_cm"],
-                        bust_cm=values["bust_cm"],
-                        waist_cm=values["waist_cm"],
-                        hips_cm=values["hips_cm"],
-                        inseam_cm=values["inseam_cm"],
-                        arm_cm=values["arm_cm"],
+                if None in row or any(v is None for v in row.values()):
+                    raise MapDataError(
+                        f"{context}: malformed row (expected {len(expected)} columns: {', '.join(expected)})"
                     )
-                )
+                yield context, row
     except UnicodeDecodeError as exc:
         raise MapDataError(f"{path}: file is not valid UTF-8 ({exc})") from exc
     except csv.Error as exc:
         raise MapDataError(f"{path}: CSV error ({exc})") from exc
     except OSError as exc:
-        raise MapDataError(f"{path}: cannot read file ({exc})") from exc
+        raise MapDataError(f"{path}: cannot open file ({exc})") from exc
+
+
+def load_profiles(path: Path) -> list[Profile]:
+    profiles: list[Profile] = []
+    seen_ids: dict[str, str] = {}  # lower-cased profile_id -> as written in the file
+    measurement_fields = tuple(f for f in PROFILE_COLUMNS if f.endswith("_cm"))
+
+    for context, row in _iter_csv_rows(path, "body profiles", PROFILE_COLUMNS):
+        profile_id = row["profile_id"].strip()
+        if not profile_id:
+            raise MapDataError(f"{context}: empty profile_id")
+        earlier = seen_ids.get(profile_id.lower())
+        if earlier is not None:
+            if earlier == profile_id:
+                raise MapDataError(f"{context}: duplicate profile_id {profile_id!r}")
+            raise MapDataError(
+                f"{context}: profile_id {profile_id!r} differs only in letter case from {earlier!r}"
+            )
+        profile_name = row["profile_name"].strip()
+        if not profile_name:
+            raise MapDataError(f"{context}: empty profile_name for {profile_id}")
+
+        values = {
+            f: _parse_positive_decimal(row[f], f, context) for f in measurement_fields
+        }
+        seen_ids[profile_id.lower()] = profile_id
+        profiles.append(
+            Profile(
+                profile_id=profile_id,
+                profile_name=profile_name,
+                height_cm=values["height_cm"],
+                shoulder_cm=values["shoulder_cm"],
+                bust_cm=values["bust_cm"],
+                waist_cm=values["waist_cm"],
+                hips_cm=values["hips_cm"],
+                inseam_cm=values["inseam_cm"],
+                arm_cm=values["arm_cm"],
+            )
+        )
+
     if not profiles:
         raise MapDataError(f"{path}: no body profiles found")
     return profiles
@@ -254,46 +256,34 @@ def load_profiles(path: Path) -> list[Profile]:
 
 def load_rules(path: Path) -> dict[tuple[str, str], EaseRule]:
     rules: dict[tuple[str, str], EaseRule] = {}
-    try:
-        with _open_csv(path, "ease rules") as handle:
-            reader = csv.DictReader(handle)
-            _validate_columns(reader.fieldnames, RULE_COLUMNS, path)
-            for row_num, row in enumerate(reader, start=2):
-                context = f"{path}:{row_num}"
-                _check_row_shape(row, RULE_COLUMNS, context)
-                garment_type = row["garment_type"].strip().lower()
-                if not garment_type:
-                    raise MapDataError(f"{context}: empty garment_type")
-                landmark = row["landmark"].strip().lower()
-                if landmark not in LANDMARKS:
-                    raise MapDataError(
-                        f"{context}: unknown landmark {row['landmark']!r} "
-                        f"(must be one of {', '.join(LANDMARKS)})"
-                    )
-                key = (garment_type, landmark)
-                if key in rules:
-                    raise MapDataError(
-                        f"{context}: duplicate ease rule for {garment_type}/{landmark}"
-                    )
-                min_ease = _parse_non_negative_decimal(row["min_ease_cm"], "min_ease_cm", context)
-                max_ease = _parse_non_negative_decimal(row["max_ease_cm"], "max_ease_cm", context)
-                if min_ease > max_ease:
-                    raise MapDataError(
-                        f"{context}: min_ease_cm {_num(min_ease)} is greater than "
-                        f"max_ease_cm {_num(max_ease)} for {garment_type}/{landmark}"
-                    )
-                rules[key] = EaseRule(
-                    garment_type=garment_type,
-                    landmark=landmark,
-                    min_ease_cm=min_ease,
-                    max_ease_cm=max_ease,
-                )
-    except UnicodeDecodeError as exc:
-        raise MapDataError(f"{path}: file is not valid UTF-8 ({exc})") from exc
-    except csv.Error as exc:
-        raise MapDataError(f"{path}: CSV error ({exc})") from exc
-    except OSError as exc:
-        raise MapDataError(f"{path}: cannot read file ({exc})") from exc
+    for context, row in _iter_csv_rows(path, "ease rules", RULE_COLUMNS):
+        garment_type = row["garment_type"].strip().lower()
+        if not garment_type:
+            raise MapDataError(f"{context}: empty garment_type")
+        landmark = row["landmark"].strip().lower()
+        if landmark not in LANDMARK_INDEX:
+            raise MapDataError(
+                f"{context}: unknown landmark {row['landmark']!r} "
+                f"(must be one of {', '.join(LANDMARKS)})"
+            )
+        key = (garment_type, landmark)
+        if key in rules:
+            raise MapDataError(f"{context}: duplicate ease rule for {garment_type}/{landmark}")
+
+        min_ease = _parse_non_negative_decimal(row["min_ease_cm"], "min_ease_cm", context)
+        max_ease = _parse_non_negative_decimal(row["max_ease_cm"], "max_ease_cm", context)
+        if min_ease > max_ease:
+            raise MapDataError(
+                f"{context}: min_ease_cm {_num(min_ease)} is greater than "
+                f"max_ease_cm {_num(max_ease)} for {garment_type}/{landmark}"
+            )
+        rules[key] = EaseRule(
+            garment_type=garment_type,
+            landmark=landmark,
+            min_ease_cm=min_ease,
+            max_ease_cm=max_ease,
+        )
+
     if not rules:
         raise MapDataError(f"{path}: no ease rules found")
     return rules
@@ -302,54 +292,51 @@ def load_rules(path: Path) -> dict[tuple[str, str], EaseRule]:
 def load_sizes(path: Path, rules: dict[tuple[str, str], EaseRule]) -> list[SizeRow]:
     rows: list[SizeRow] = []
     seen: set[tuple[str, str]] = set()
-    try:
-        with _open_csv(path, "garment sizes") as handle:
-            reader = csv.DictReader(handle)
-            _validate_columns(reader.fieldnames, SIZE_COLUMNS, path)
-            for row_num, row in enumerate(reader, start=2):
-                context = f"{path}:{row_num}"
-                _check_row_shape(row, SIZE_COLUMNS, context)
-                garment_id = row["garment_id"].strip()
-                if not garment_id:
-                    raise MapDataError(f"{context}: empty garment_id")
-                garment_name = row["garment_name"].strip()
-                if not garment_name:
-                    raise MapDataError(f"{context}: empty garment_name for {garment_id}")
-                garment_type = row["garment_type"].strip().lower()
-                if not garment_type:
-                    raise MapDataError(f"{context}: empty garment_type for {garment_id}")
-                size = row["size"].strip()
-                if not size:
-                    raise MapDataError(f"{context}: empty size for {garment_id}")
-                key = (garment_id, size)
-                if key in seen:
-                    raise MapDataError(
-                        f"{context}: duplicate size {size!r} for garment {garment_id!r}"
-                    )
-                measurements: dict[str, Decimal] = {}
-                for landmark in LANDMARKS:
-                    column = LANDMARK_SIZE_COLUMN[landmark]
-                    raw = row[column].strip()
-                    if raw == "":
-                        continue
-                    measurements[landmark] = _parse_positive_decimal(raw, column, context)
-                seen.add(key)
-                rows.append(
-                    SizeRow(
-                        garment_id=garment_id,
-                        garment_name=garment_name,
-                        garment_type=garment_type,
-                        size=size,
-                        index=len(rows),
-                        measurements=measurements,
-                    )
-                )
-    except UnicodeDecodeError as exc:
-        raise MapDataError(f"{path}: file is not valid UTF-8 ({exc})") from exc
-    except csv.Error as exc:
-        raise MapDataError(f"{path}: CSV error ({exc})") from exc
-    except OSError as exc:
-        raise MapDataError(f"{path}: cannot read file ({exc})") from exc
+    garment_ids: dict[str, str] = {}  # lower-cased garment_id -> as written in the file
+
+    for context, row in _iter_csv_rows(path, "garment sizes", SIZE_COLUMNS):
+        garment_id = row["garment_id"].strip()
+        if not garment_id:
+            raise MapDataError(f"{context}: empty garment_id")
+        earlier_gid = garment_ids.get(garment_id.lower())
+        if earlier_gid is not None and earlier_gid != garment_id:
+            raise MapDataError(
+                f"{context}: garment_id {garment_id!r} differs only in letter case from {earlier_gid!r}"
+            )
+        garment_ids[garment_id.lower()] = garment_id
+        garment_name = row["garment_name"].strip()
+        if not garment_name:
+            raise MapDataError(f"{context}: empty garment_name for {garment_id}")
+        garment_type = row["garment_type"].strip().lower()
+        if not garment_type:
+            raise MapDataError(f"{context}: empty garment_type for {garment_id}")
+        size = row["size"].strip()
+        if not size:
+            raise MapDataError(f"{context}: empty size for {garment_id}")
+
+        key = (garment_id, size)
+        if key in seen:
+            raise MapDataError(f"{context}: duplicate size {size!r} for garment {garment_id!r}")
+
+        measurements: dict[str, Decimal] = {}
+        for landmark in LANDMARKS:
+            column = LANDMARK_SIZE_COLUMN[landmark]
+            raw = row[column].strip()
+            if raw:
+                measurements[landmark] = _parse_positive_decimal(raw, column, context)
+
+        seen.add(key)
+        rows.append(
+            SizeRow(
+                garment_id=garment_id,
+                garment_name=garment_name,
+                garment_type=garment_type,
+                size=size,
+                index=len(rows),
+                measurements=measurements,
+            )
+        )
+
     if not rows:
         raise MapDataError(f"{path}: no garment sizes found")
 
@@ -357,14 +344,21 @@ def load_sizes(path: Path, rules: dict[tuple[str, str], EaseRule]) -> list[SizeR
     return rows
 
 
-def _validate_garments(rows: list[SizeRow], rules: dict[tuple[str, str], EaseRule]) -> None:
-    by_garment: dict[str, list[SizeRow]] = defaultdict(list)
+def _garment_groups(rows: list[SizeRow]) -> dict[str, list[SizeRow]]:
+    groups: dict[str, list[SizeRow]] = defaultdict(list)
     for row in rows:
-        by_garment[row.garment_id].append(row)
+        groups[row.garment_id].append(row)
+    return groups
+
+
+def _validate_garments(rows: list[SizeRow], rules: dict[tuple[str, str], EaseRule]) -> None:
+    valid_types = {gtype for gtype, _ in rules}
+    by_garment = _garment_groups(rows)
+
     for garment_id in sorted(by_garment):
         garment_rows = by_garment[garment_id]
         first = garment_rows[0]
-        if first.garment_type not in {gtype for gtype, _ in rules}:
+        if first.garment_type not in valid_types:
             raise MapDataError(
                 f"garment {garment_id!r} ({first.garment_name}): garment_type "
                 f"{first.garment_type!r} has no ease rules"
@@ -373,6 +367,7 @@ def _validate_garments(rows: list[SizeRow], rules: dict[tuple[str, str], EaseRul
             raise MapDataError(
                 f"garment {garment_id!r} ({first.garment_name}): no measurements on any size"
             )
+
         landmarks = set(first.measurements)
         for row in garment_rows:
             if row.garment_name != first.garment_name:
@@ -390,6 +385,7 @@ def _validate_garments(rows: list[SizeRow], rules: dict[tuple[str, str], EaseRul
                     f"garment {garment_id!r}: size {row.size!r} measures a different set of "
                     f"landmarks than size {first.size!r}"
                 )
+
         for landmark in sorted(landmarks):
             if (first.garment_type, landmark) not in rules:
                 raise MapDataError(
@@ -403,38 +399,34 @@ def _validate_garments(rows: list[SizeRow], rules: dict[tuple[str, str], EaseRul
 # --------------------------------------------------------------------------- #
 def _find_profile(profiles: list[Profile], key: str) -> Profile:
     wanted = key.strip().lower()
-    by_id = [p for p in profiles if p.profile_id.lower() == wanted]
-    if len(by_id) == 1:
-        return by_id[0]
+    by_id = {p.profile_id.lower(): p for p in profiles}
+    if wanted in by_id:
+        return by_id[wanted]
+
     by_name = [p for p in profiles if p.profile_name.lower() == wanted]
     if len(by_name) == 1:
         return by_name[0]
     if len(by_name) > 1:
         ids = ", ".join(p.profile_id for p in by_name)
         raise MapDataError(f"Profile name {key!r} is ambiguous (matches {ids}); use a profile ID")
+
     available = ", ".join(f"{p.profile_id} ({p.profile_name})" for p in profiles)
     raise MapDataError(f"Unknown profile: {key!r} (available: {available})")
 
 
-def _garment_groups(rows: list[SizeRow]) -> dict[str, list[SizeRow]]:
-    groups: dict[str, list[SizeRow]] = defaultdict(list)
-    for row in rows:
-        groups[row.garment_id].append(row)
-    return groups
-
-
-def _find_garment(rows: list[SizeRow], key: str) -> list[SizeRow]:
+def _find_garment(groups: dict[str, list[SizeRow]], key: str) -> list[SizeRow]:
     wanted = key.strip().lower()
-    groups = _garment_groups(rows)
-    by_id = [gid for gid in groups if gid.lower() == wanted]
-    if len(by_id) == 1:
-        return groups[by_id[0]]
+    by_id = {gid.lower(): gid for gid in groups}
+    if wanted in by_id:
+        return groups[by_id[wanted]]
+
     by_name = [gid for gid in groups if groups[gid][0].garment_name.lower() == wanted]
     if len(by_name) == 1:
         return groups[by_name[0]]
     if len(by_name) > 1:
         ids = ", ".join(sorted(by_name))
         raise MapDataError(f"Garment name {key!r} is ambiguous (matches {ids}); use a garment ID")
+
     available = ", ".join(f"{gid} ({groups[gid][0].garment_name})" for gid in sorted(groups))
     raise MapDataError(f"Unknown garment: {key!r} (available: {available})")
 
@@ -449,13 +441,15 @@ def _fit_size(
     checks: list[dict[str, Any]] = []
     total_violation = Decimal(0)
     total_offset = Decimal(0)
+
     for landmark in LANDMARKS:
-        if landmark not in row.measurements:
+        garment = row.measurements.get(landmark)
+        if garment is None:
             continue
         rule = rules[(row.garment_type, landmark)]
         body = getattr(profile, LANDMARK_BODY_FIELD[landmark])
-        garment = row.measurements[landmark]
         ease = garment - body
+
         if ease < rule.min_ease_cm:
             verdict = "tight"
             violation = rule.min_ease_cm - ease
@@ -465,6 +459,7 @@ def _fit_size(
         else:
             verdict = "ok"
             violation = Decimal(0)
+
         offset = abs(ease - rule.midpoint)
         total_violation += violation
         total_offset += offset
@@ -481,6 +476,7 @@ def _fit_size(
                 "offset_cm": offset,
             }
         )
+
     return {
         "size": row.size,
         "index": row.index,
@@ -497,9 +493,7 @@ def _rank_sizes(
     """Best size first: least violation, then closest to the middle of every ease range,
     then the size listed first in the file (charts are listed small to large)."""
     fits = [_fit_size(profile, row, rules) for row in garment_rows]
-    return sorted(
-        fits, key=lambda f: (f["total_violation_cm"], f["total_offset_cm"], f["index"])
-    )
+    return sorted(fits, key=lambda f: (f["total_violation_cm"], f["total_offset_cm"], f["index"]))
 
 
 def _public_fit(fit: dict[str, Any]) -> dict[str, Any]:
@@ -514,12 +508,12 @@ def _public_fit(fit: dict[str, Any]) -> dict[str, Any]:
 def build_fit(
     profiles: list[Profile],
     rules: dict[tuple[str, str], EaseRule],
-    sizes: list[SizeRow],
+    groups: dict[str, list[SizeRow]],
     profile_key: str,
     garment_key: str,
 ) -> dict[str, Any]:
     profile = _find_profile(profiles, profile_key)
-    garment_rows = _find_garment(sizes, garment_key)
+    garment_rows = _find_garment(groups, garment_key)
     ranked = _rank_sizes(profile, garment_rows, rules)
     best = ranked[0]
     first = garment_rows[0]
@@ -559,11 +553,10 @@ def build_fit(
 def build_size(
     profiles: list[Profile],
     rules: dict[tuple[str, str], EaseRule],
-    sizes: list[SizeRow],
+    groups: dict[str, list[SizeRow]],
     profile_key: str,
 ) -> dict[str, Any]:
     profile = _find_profile(profiles, profile_key)
-    groups = _garment_groups(sizes)
     garments: list[dict[str, Any]] = []
     for garment_id in sorted(groups):
         garment_rows = groups[garment_id]
@@ -598,11 +591,60 @@ def build_size(
     }
 
 
+def build_matrix(
+    profiles: list[Profile],
+    rules: dict[tuple[str, str], EaseRule],
+    groups: dict[str, list[SizeRow]],
+) -> dict[str, Any]:
+    garment_ids = sorted(groups)
+    rows: list[dict[str, Any]] = []
+    for profile in profiles:
+        cells: list[dict[str, Any]] = []
+        clean_count = 0
+        for gid in garment_ids:
+            g_rows = groups[gid]
+            best = _rank_sizes(profile, g_rows, rules)[0]
+            if best["status"] == "fits":
+                clean_count += 1
+            issues = [
+                f"{c['landmark']}:{c['verdict']}({'+' if c['verdict'] == 'loose' else '-'}{_out(c['violation_cm'], 1):g})"
+                for c in best["checks"]
+                if c["verdict"] != "ok"
+            ]
+            cells.append(
+                {
+                    "garment_id": gid,
+                    "garment_name": g_rows[0].garment_name,
+                    "recommended_size": best["size"],
+                    "status": best["status"],
+                    "total_violation_cm": _out(best["total_violation_cm"], 1),
+                    "issues": issues,
+                }
+            )
+        rows.append(
+            {
+                "profile_id": profile.profile_id,
+                "profile_name": profile.profile_name,
+                "clean_fits": clean_count,
+                "garments_total": len(garment_ids),
+                "fits": cells,
+            }
+        )
+    return {
+        "garments": [
+            {"garment_id": gid, "garment_name": groups[gid][0].garment_name}
+            for gid in garment_ids
+        ],
+        "rows": rows,
+    }
+
+
 def build_anchors(profiles: list[Profile], profile_key: str) -> dict[str, Any]:
     profile = _find_profile(profiles, profile_key)
     height = profile.height_cm
     anchors: list[dict[str, Any]] = []
     shoulder_height: Decimal | None = None
+
     for name, fraction in ANCHOR_FRACTIONS:
         from_floor = height * fraction
         if name == "shoulder":
@@ -615,8 +657,10 @@ def build_anchors(profiles: list[Profile], profile_key: str) -> dict[str, Any]:
                 "screen_y": _out(Decimal(1) - fraction, 4),
             }
         )
+
     if shoulder_height is None:  # pragma: no cover - ANCHOR_FRACTIONS always has a shoulder
         raise MapDataError("Internal error: shoulder anchor missing")
+
     wrist_height = shoulder_height - profile.arm_cm
     anchors.append(
         {
@@ -639,14 +683,17 @@ def build_anchors(profiles: list[Profile], profile_key: str) -> dict[str, Any]:
 
 
 def build_summary(
-    profiles: list[Profile], rules: dict[tuple[str, str], EaseRule], sizes: list[SizeRow]
+    profiles: list[Profile],
+    rules: dict[tuple[str, str], EaseRule],
+    sizes: list[SizeRow],
+    groups: dict[str, list[SizeRow]],
 ) -> dict[str, Any]:
-    groups = _garment_groups(sizes)
     garment_ids = sorted(groups)
     pairs = len(profiles) * len(garment_ids)
     clean = 0
     tight_counts: dict[str, int] = {landmark: 0 for landmark in LANDMARKS}
     per_garment: list[dict[str, Any]] = []
+
     for garment_id in garment_ids:
         garment_rows = groups[garment_id]
         garment_clean = 0
@@ -668,10 +715,11 @@ def build_summary(
                 "profiles": len(profiles),
             }
         )
+
     best_garment = sorted(per_garment, key=lambda g: (-g["clean_fits"], g["garment_id"]))[0]
     most_tight = sorted(
         (landmark for landmark in LANDMARKS if tight_counts[landmark] > 0),
-        key=lambda name: (-tight_counts[name], LANDMARKS.index(name)),
+        key=lambda name: (-tight_counts[name], LANDMARK_INDEX[name]),
     )
     return {
         "profiles": len(profiles),
@@ -693,7 +741,7 @@ def build_summary(
             if most_tight
             else None
         ),
-        "tight_landmarks": {name: tight_counts[name] for name in LANDMARKS},
+        "tight_landmarks": tight_counts,
         "garment_breakdown": per_garment,
     }
 
@@ -702,23 +750,20 @@ def build_ease(rules: dict[tuple[str, str], EaseRule]) -> list[dict[str, Any]]:
     by_type: dict[str, list[EaseRule]] = defaultdict(list)
     for rule in rules.values():
         by_type[rule.garment_type].append(rule)
-    result: list[dict[str, Any]] = []
-    for garment_type in sorted(by_type):
-        ordered = sorted(by_type[garment_type], key=lambda r: LANDMARKS.index(r.landmark))
-        result.append(
-            {
-                "garment_type": garment_type,
-                "landmarks": [
-                    {
-                        "landmark": r.landmark,
-                        "min_ease_cm": _out(r.min_ease_cm, 1),
-                        "max_ease_cm": _out(r.max_ease_cm, 1),
-                    }
-                    for r in ordered
-                ],
-            }
-        )
-    return result
+    return [
+        {
+            "garment_type": garment_type,
+            "landmarks": [
+                {
+                    "landmark": r.landmark,
+                    "min_ease_cm": _out(r.min_ease_cm, 1),
+                    "max_ease_cm": _out(r.max_ease_cm, 1),
+                }
+                for r in sorted(by_type[garment_type], key=lambda item: LANDMARK_INDEX[item.landmark])
+            ],
+        }
+        for garment_type in sorted(by_type)
+    ]
 
 
 def build_profiles(profiles: list[Profile]) -> list[dict[str, Any]]:
@@ -758,11 +803,11 @@ def render_text(command: str, payload: Any) -> str:
     if command == "summary":
         best = payload["best_covered_garment"]
         tight = payload["most_common_tight_landmark"]
-        if tight is None:
-            tight_line = "Most common tight landmark: none"
-        else:
-            times = "time" if tight["times"] == 1 else "times"
-            tight_line = f"Most common tight landmark: {tight['landmark']} ({tight['times']} {times})"
+        tight_line = (
+            "Most common tight landmark: none"
+            if tight is None
+            else f"Most common tight landmark: {tight['landmark']} ({tight['times']} {'time' if tight['times'] == 1 else 'times'})"
+        )
         return "\n".join(
             [
                 f"Profiles: {payload['profiles']} | Garments: {payload['garments']} "
@@ -785,14 +830,14 @@ def render_text(command: str, payload: Any) -> str:
         )
 
     if command == "ease":
-        lines: list[str] = []
-        for row in payload:
-            parts = [
+        return "\n".join(
+            f"{row['garment_type']}: "
+            + ", ".join(
                 f"{r['landmark']} {r['min_ease_cm']:g}–{r['max_ease_cm']:g} cm"
                 for r in row["landmarks"]
-            ]
-            lines.append(f"{row['garment_type']}: " + ", ".join(parts))
-        return "\n".join(lines)
+            )
+            for row in payload
+        )
 
     if command == "size":
         profile = payload["profile"]
@@ -812,6 +857,26 @@ def render_text(command: str, payload: Any) -> str:
                 line += f" | runner-up {g['runner_up']['size']}"
             lines.append(line)
         lines.append(f"Clean fits: {payload['clean_fits']} of {payload['garments_total']}")
+        return "\n".join(lines)
+
+    if command == "matrix":
+        headers = ["Profile"] + [
+            f"{g['garment_id']} ({g['garment_name']})" for g in payload["garments"]
+        ] + ["Clean"]
+        table_rows = [headers]
+        for r in payload["rows"]:
+            cells = []
+            for f in r["fits"]:
+                tag = "ok" if f["status"] == "fits" else f"off {f['total_violation_cm']:g}cm"
+                cells.append(f"{f['recommended_size']} ({tag})")
+            table_rows.append(
+                [f"{r['profile_id']} {r['profile_name']}", *cells, f"{r['clean_fits']}/{r['garments_total']}"]
+            )
+        widths = [max(len(row[i]) for row in table_rows) for i in range(len(headers))]
+        lines = ["  ".join(val.ljust(widths[i]) for i, val in enumerate(table_rows[0]))]
+        lines.append("  ".join("-" * w for w in widths))
+        for row in table_rows[1:]:
+            lines.append("  ".join(val.ljust(widths[i]) for i, val in enumerate(row)).rstrip())
         return "\n".join(lines)
 
     if command == "fit":
@@ -909,6 +974,7 @@ def build_parser(default_dir: Path) -> argparse.ArgumentParser:
     subparsers.add_parser("summary", parents=[common], help="Totals, clean-fit rate, top garment")
     subparsers.add_parser("profiles", parents=[common], help="List the synthetic body profiles")
     subparsers.add_parser("ease", parents=[common], help="Ease rules by garment type")
+    subparsers.add_parser("matrix", parents=[common], help="Profile × garment fit matrix")
     size_parser = subparsers.add_parser(
         "size", parents=[common], help="Recommended size per garment for one profile"
     )
@@ -937,17 +1003,20 @@ def main(argv: list[str] | None = None) -> int:
         rules = load_rules(args.rules)
         sizes = load_sizes(args.sizes, rules)
         profiles = load_profiles(args.profiles)
+        groups = _garment_groups(sizes)
 
         if args.command == "summary":
-            payload: Any = build_summary(profiles, rules, sizes)
+            payload: Any = build_summary(profiles, rules, sizes, groups)
         elif args.command == "profiles":
             payload = build_profiles(profiles)
         elif args.command == "ease":
             payload = build_ease(rules)
+        elif args.command == "matrix":
+            payload = build_matrix(profiles, rules, groups)
         elif args.command == "size":
-            payload = build_size(profiles, rules, sizes, args.profile)
+            payload = build_size(profiles, rules, groups, args.profile)
         elif args.command == "fit":
-            payload = build_fit(profiles, rules, sizes, args.profile, args.garment)
+            payload = build_fit(profiles, rules, groups, args.profile, args.garment)
         elif args.command == "anchors":
             payload = build_anchors(profiles, args.profile)
         else:
