@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="{{LANG}}" dir="{{DIR}}">
+<head>
+<!-- MirrorMap and MirrorOverlay by Dina Torabi • GPL-3.0-or-later.
+     https://github.com/Dinameat/mirror-map and https://github.com/Dinameat/mirror-overlay
+     Offline integration and new controls, 2026-12-27. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>MirrorMap · DINA</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L21 7l-4-4L4 16zM14 6l4 4M12 20h9"/></symbol>
+<symbol id="i-pic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="M4 17l5-4 3 3 4-5 5 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 18h10m4 0h4M3 12h1m4 0h13"/><circle cx="11" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
+<symbol id="i-shirt" viewBox="0 0 60 60"><path d="M23 7h14l13 6 6 30-7 2-8-20 1 25Q30 56 18 50l1-25-8 20-7-2 6-30z"/><path d="m23 7 7 8 7-8 2 9-9-1-9 1zM30 15v38M5 39l7 2m36 0 7-2M34 22h5v6h-5z"/></symbol>
+<symbol id="i-dress" viewBox="0 0 60 60"><path d="M22 5 11 11 6 22l8 3 4-7 4 9-10 24q18 9 36 0L38 27l4-9 4 7 8-3-5-11-11-6-8 12Z"/><path d="M22 5l16 22-12 28M30 17l-8 10h16l4 6m-20-4 15 1m1-3 5 1-4-4z"/></symbol>
+<symbol id="i-jacket" viewBox="0 0 60 60"><path d="M22 7h16l13 6 6 35-8 2-8-25 2 24-11 3-2-5-3 5-10-3 2-24-8 25-8-2 6-35z"/><path d="M24 7l6 22 6-22M30 29 18 16l4-2-3-5m11 20 12-13-4-2 3-5M30 29v18M20 34h7v7h-7zM33 34h7v7h-7zM24 7h12"/></symbol>
+<symbol id="i-trousers" viewBox="0 0 60 60"><path d="M17 5h26l7 49H33l-3-32-3 32H10z"/><path d="M17 10h26M30 10v12M24 5v5m12-5v5M22 10l-7 10m23-10 7 10M23 16l-4 38m18-38 4 38M11 50h16m6 0h16"/></symbol>
+<symbol id="i-other" viewBox="0 0 60 60"><path d="M24 17a6 6 0 1 1 6 6v5L6 42v4h48v-4L30 28"/></symbol>
+</defs></svg>
+<header><div class="top">
+  <div class="brand" dir="ltr"><svg width="37" height="40" viewBox="0 0 40 44" aria-hidden="true"><path d="M4 40V18a16 16 0 0 1 32 0v22M9 40V16l11 18 11-18v24M1 40h11m16 0h11" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Mirror<i>Map</i></span></div>
+  <div class="actions">
+    <button id="language" class="plain" type="button"></button>
+    <button id="export" class="primary" type="button"><svg><use href="#i-down"/></svg><span data-t="export"></span></button>
+  </div>
+</div></header>
+<main>
+<section class="controls">
+  <div class="profile"><div class="person"><span class="avatar" id="avatar"></span><div>
+    <label for="profile" data-t="profile"></label>
+    <select id="profile"></select>
+  </div></div><button id="edit" class="plain"><svg><use href="#i-edit"/></svg><span data-t="edit"></span></button></div>
+  <div class="heading"><h1 id="title"></h1><button id="chart" class="plain"><svg><use href="#i-edit"/></svg><span data-t="chart"></span></button></div>
+  <div class="wardrobe" id="wardrobe"></div>
+  <div id="pairing"><label><input id="pair" type="checkbox"><span id="pairlabel"></span></label><span id="pairresult"></span></div>
+  <div class="fit" id="fit" aria-live="polite"></div>
+  <div class="sizeheader"><h2 data-t="compare"></h2><button class="text" id="best"></button></div>
+  <div class="sizes" id="sizes" dir="ltr"></div>
+  <div class="tabletitle"><h2 data-t="details"></h2><span data-t="unit"></span></div>
+  <div id="checks"></div>
+  <p id="explain" class="note"></p>
+</section>
+<section class="visual" aria-label="MirrorMap">
+  <div class="visualhead">
+    <span class="plate" dir="ltr">DINA <b>/</b> <span id="model"></span></span>
+    <button id="photoBtn" class="photoBtn"><svg><use href="#i-pic"/></svg><span data-t="photo"></span></button>
+  </div>
+  <input id="photo" hidden type="file" accept="image/png,image/jpeg,image/webp">
+  <div class="stage" id="stage">
+    <div class="canvas" id="canvas">
+      <img alt="" id="picture" hidden/>
+      <svg id="figure" viewBox="0 0 1000 1280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+      <svg id="overlay" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+      <div id="labels"></div>
+    </div>
+  </div>
+  <div class="visualfoot"><label><input type="checkbox" checked id="guides"><span data-t="guides"></span></label>
+    <span id="height" dir="ltr"></span><button class="plain" id="align" hidden><svg><use href="#i-sliders"/></svg><span data-t="calibrate"></span></button>
+  </div>
+  <div id="adjust" hidden>
+    <p data-t="alignHelp"></p>
+    <div id="sliders"></div>
+    <div class="pair"><button class="text" id="reset" data-t="reset"></button><button class="text" id="remove" data-t="remove"></button></div>
+  </div>
+  <div id="photoStatus" role="status" hidden></div>
+</section>
+</main>
+<footer><span data-t="about"></span><span dir="ltr">MirrorMap 0.2.0 · Dina Torabi · GPL-3.0+</span></footer>
+<dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogHead"><h2 id="modalTitle"></h2><button id="close" class="plain"><svg><use href="#i-close"/></svg></button></div><div id="modal"></div></dialog>
+<noscript>برای فعال کردن ابزار، فایل را در مرورگری با جاوااسکریپت فعال باز کنید. Enable JavaScript to use this report.</noscript>
+<script id="data" type="application/json">{{CATALOG}}</script>
+<script>{{ENGINE}}</script>
+<script>{{ART}}</script>
+<script>{{UI}}</script>
+</body></html>

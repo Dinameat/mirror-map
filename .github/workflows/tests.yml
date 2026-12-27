@@ -15,3 +15,7 @@ jobs:
           python-version: "3.12"
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
+      - name: Confirm the offline report matches the source
+        run: |
+          python3 mirror_studio.py studio --out candidate.html
+          cmp MirrorMap.html candidate.html

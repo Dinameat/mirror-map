@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<!-- MirrorMap and MirrorOverlay by Dina Torabi • GPL-3.0-or-later.
+     https://github.com/Dinameat/mirror-map and https://github.com/Dinameat/mirror-overlay
+     Offline integration and new controls, 2026-12-27. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>MirrorMap · DINA</title>
+<style>:root{--ink:#302327;--wine:#7c2d45;--deep:#612338;--muted:#706668;--hair:#dfd7cf;--paper:#fcfaf6;--green:#256455;--amber:#914618}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+:lang(fa) body{font-family:Tahoma,"Noto Sans Arabic","Segoe UI",sans-serif;font-size:14px}
+button,input,select{font:inherit;color:inherit;accent-color:var(--wine)}
+button,select,input[type=checkbox],input[type=range]{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:transparent;border:0;padding:0;line-height:1.55;border-radius:8px;transition:background .16s,border-color .16s,color .16s;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #aa7247;outline-offset:3px}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button:disabled{cursor:default}
+.icons{position:absolute;width:0;height:0;overflow:hidden}
+header{border-bottom:1px solid var(--hair)}
+.top,main,footer{width:min(1190px,92%);margin:auto}
+.top,.actions,.brand,.profile,.person,.heading,.sizeheader,.tabletitle,.visualhead,.visualfoot,.dialogHead,.pair,footer,#pairing,.fit{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top{height:80px}
+.brand{font:34px/1 Georgia,serif;letter-spacing:-1.4px;gap:10px}
+.brand i,.brand svg{color:var(--wine)}
+.actions{gap:20px}
+.primary,.photoBtn,.plain{padding:9px 16px;min-height:40px}
+.primary{color:white;background:var(--wine)}
+.primary:hover{background:var(--deep)}
+.plain{color:var(--wine);padding-inline:10px}
+.plain:hover,.photoBtn:hover{background:#f1e4e6}
+.text{color:var(--wine);font-size:13px;font-weight:600;padding:5px 0}
+.text:hover{text-decoration:underline;text-underline-offset:4px}
+main{display:grid;grid-template-columns:1fr 1.03fr;gap:clamp(28px,5vw,74px);margin-block:32px;align-items:stretch}
+.controls{min-width:0;padding-block:4px 10px}
+.profile{padding-bottom:18px;border-bottom:1px solid var(--hair)}
+.person{justify-content:flex-start;max-width:60%}
+.person>div{min-width:0}
+.avatar{display:grid;place-items:center;width:44px;height:44px;flex:none;background:#eedfd9;border:1px solid #e6d3cc;color:var(--wine);border-radius:50%;font:italic 24px Georgia,serif}
+.person label{display:block;color:var(--muted);font-size:12px;margin-bottom:1px}
+select{background:transparent;border:0;font:600 16px "Segoe UI",Tahoma,sans-serif;max-width:100%;height:28px;padding-inline-end:8px}
+.heading{margin:21px 0 16px}
+h1,h2,p{margin:0}
+h1{font:normal 37px/1.34 Georgia,serif;letter-spacing:-.7px;overflow-wrap:anywhere}
+:lang(fa) h1{font:700 26px/1.7 Tahoma,"Noto Sans Arabic",sans-serif;letter-spacing:0}
+h2{font-size:15px;font-weight:650}
+.code,.plate,#height,footer span[dir],.scale{font:12px/1.55 "Courier New",monospace;letter-spacing:.9px}
+.code{color:var(--muted);overflow-wrap:anywhere;max-width:30%}
+.wardrobe,.sizes{display:grid;gap:9px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.wardrobe button,.sizes button{border:1px solid var(--hair);display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;background:#fffdf9;font-weight:500;gap:3px;padding:10px 3px 8px;font-size:13px}
+.wardrobe svg{height:46px;width:50px;stroke-width:1.5}
+.wardrobe button:hover,.sizes button:hover,.download:hover{background:#f4ede7}
+.wardrobe .chosen{border-color:var(--wine);box-shadow:inset 0 0 0 .5px var(--wine);background:#f7edef;color:var(--wine);font-weight:700}
+#pairing{font-size:13px;margin-top:12px;flex-wrap:wrap}
+#pairresult{font-weight:bold;font-size:12px}
+label:has(input[type=checkbox]){display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+input[type=checkbox]{height:16px;width:16px;margin:0}
+.fit{margin-top:20px;justify-content:flex-start;gap:14px;background:#e8f0e9;border-radius:10px;padding:14px 18px;color:#234d42}
+.fit.issue{background:#f7ebdc;color:#814324}
+.fit .letter{background:#fdfcf8;border-radius:50%;display:grid;place-items:center;font:26px/1.1 Georgia,serif;min-width:52px;min-height:52px;padding:6px;max-width:38%;overflow-wrap:anywhere}
+.fit strong{display:block;font-size:15px}
+.fit p,#adjust p,#photoStatus{font-size:13px;margin-top:4px;line-height:1.8}
+.sizeheader,.tabletitle{margin:19px 0 10px}
+.sizes{display:flex;flex-wrap:wrap;gap:8px}
+.sizes button{flex:1 0 14%;min-width:54px;font:16px/1.5 Arial,sans-serif;padding:9px 5px}
+.sizes button.chosen{color:white;border-color:var(--wine);background:var(--wine);font-weight:bold}
+.tabletitle span,.note,footer{font-size:12px;color:var(--muted)}
+.tabletitle{margin-top:23px}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:center;table-layout:fixed}
+td,th{padding:9px 2px;border-bottom:1px solid var(--hair);overflow-wrap:anywhere}
+th{color:var(--muted);background:#f2eee8;font-size:12px;font-weight:500}
+th:first-child,td:first-child{width:25%;text-align:start;padding-inline-start:10px}
+th:last-child{width:22%}
+tbody tr:hover,tbody tr.highlight{background:#f5ecea}
+td .text{font-size:inherit;color:var(--ink);font-weight:500;padding:0}
+.ok{color:var(--green)}.bad{color:var(--amber)}
+td:last-child{font-size:12px;font-weight:600}
+.note{line-height:1.85;margin-top:12px}
+.visual{isolation:isolate;position:relative;background:radial-gradient(ellipse at 47% 47%,#faf6ee,#ede5da 95%);border:1px solid #dfd6ca;border-radius:16px;display:flex;flex-direction:column;min-width:0;overflow:hidden;min-height:625px}
+.visual:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#9b826b55 .75px,transparent 1px) center/19px 19px;mask-image:linear-gradient(transparent,#000 22%,#000 82%,transparent)}
+.visualhead,.visualfoot{width:100%;padding:18px 22px;z-index:1}
+.plate{letter-spacing:2.4px;color:#5f4945}
+.plate b{color:#ac8175}
+.photoBtn{font-size:13px;color:var(--deep);border:1px solid #cdbbae;background:#fffaf2c9;padding:7px 12px}
+.stage{display:grid;place-items:center;position:relative;min-height:465px;flex:1;margin:0 12px}
+.canvas{position:absolute;direction:ltr}
+.canvas>svg,.canvas>img,#labels{position:absolute;width:100%;height:100%;inset:0;display:block}
+#labels,#overlay{pointer-events:none}
+#labels button{pointer-events:auto;font-weight:600;font-size:12px;color:#53313a;background:#fffdf6de;padding:4px 8px;border:1px solid #d5beb4;border-radius:6px;position:absolute;transform:translateY(-50%);white-space:nowrap;box-shadow:0 1px 5px #5932260c}
+#labels .active{color:#fff;background:var(--wine);border-color:var(--wine)}
+#labels .warning{background:#fff2df;border-color:#ad5c2e;color:#843911}
+.visualfoot{padding-block:14px;font-size:13px}
+#height{color:#564847}
+#adjust{padding:0 24px 12px;color:#53453f}
+#sliders label{display:grid;grid-template-columns:76px 1fr 68px;align-items:center;gap:10px;font-size:12px;margin:6px 0}
+#sliders input{width:100%;direction:ltr}
+#sliders output{direction:ltr;text-align:end}
+#photoStatus{padding:5px 18px 12px;text-align:center;color:#66351a}
+footer{border-top:1px solid var(--hair);padding:16px 0 24px;flex-wrap:wrap}
+footer span[dir]{font-size:11px;letter-spacing:.3px}
+dialog{background:var(--paper);border:none;box-shadow:0 20px 70px #240e1840;border-radius:16px;width:min(460px,94%);padding:22px 26px;color:inherit;max-height:92dvh}
+dialog::backdrop{background:#251c20a6}
+.dialogHead{margin-bottom:16px}
+.dialogHead h2{font-size:20px}
+#modal p{color:var(--muted);font-size:13px;line-height:1.85;margin:8px 0 16px}
+#modal p.bad{color:var(--amber)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.inputs label:first-child{grid-column:1/-1}
+.inputs label{display:grid;gap:3px;font-size:13px;min-width:0}
+.inputs input{border:1px solid var(--hair);background:white;border-radius:7px;direction:ltr;width:100%;font-size:16px;padding:8px 10px}
+#modal .primary{width:100%}
+.download{display:flex;justify-content:space-between;width:100%;border:1px solid var(--hair);margin:10px 0;padding:12px 16px}
+.download b{font:14px monospace;color:var(--wine)}
+@media(max-width:980px){
+  .top,main,footer{width:94%}main{gap:24px;grid-template-columns:1.1fr 1fr}
+  .visualhead,.visualfoot{padding:14px}.stage{margin:0 4px}
+  .plate{letter-spacing:1px}.plain{padding-inline:4px}
+  .wardrobe{gap:6px}.wardrobe svg{height:38px}
+}
+@media(max-width:800px){
+  .top,main,footer{width:min(94%,580px)}.top{height:66px}
+  main{display:flex;flex-direction:column;margin:18px auto 24px;gap:14px}
+  .controls{display:contents}.profile{order:1;padding-bottom:10px}
+  .heading{order:2;margin:0}.wardrobe{order:3}#pairing{order:4;margin:0}
+  .visual{order:5;min-height:0}.fit{order:6;margin:0}
+  .sizeheader{order:7;margin:0}.sizes{order:8}.tabletitle{order:9;margin:6px 0 0}#checks{order:10}.note{order:11;margin:0}
+  .stage{min-height:0;height:clamp(340px,100vw,455px);flex:none}.visualhead,.visualfoot{padding:9px 14px}
+  .brand{font-size:27px;gap:6px}.brand svg{width:28px}
+  .actions{gap:9px}.top .primary{font-size:13px;padding:9px 12px}
+  .profile .plain{font-size:13px}.wardrobe button{font-size:12px;padding:6px 2px}
+  h1{font-size:28px}:lang(fa) h1{font-size:22px}
+  .photoBtn{min-height:36px;font-size:12px}
+  #labels button{font-size:11px;padding:3px 6px}
+  #height{font-size:11px;letter-spacing:0}
+  .fit{padding:12px}.fit p{font-size:12px}
+}
+@media(max-width:390px){
+  .actions{gap:6px}.brand{font-size:24px}.brand svg{width:23px}
+  .primary svg,.profile .plain svg{display:none}.avatar{width:32px;height:32px}
+  .person{gap:6px}th,td,td:last-child{font-size:11px}
+  .visualfoot{gap:5px;font-size:12px}.plate{font-size:10px}
+  .wardrobe svg{height:33px}.stage{height:328px}
+}
+.chartWrap{overflow:auto;max-height:47vh;margin-bottom:12px}
+.chartTable{min-width:330px;table-layout:auto}
+.chartTable td{padding:7px 3px}
+.chartTable th:first-child,.chartTable th:last-child{width:auto}
+.chartTable input{background:#fff;text-align:center;border:1px solid var(--hair);direction:ltr;border-radius:6px;min-width:54px;width:100%;padding:5px 1px;font-size:16px}
+#chart{font-size:13px;flex-shrink:0}
+#model{overflow-wrap:anywhere;letter-spacing:1px}
+#chartForm .primary{margin-top:5px}
+@media(max-width:420px){ #chart svg{display:none} .heading{gap:4px} #chart{font-size:12px} dialog{padding:16px} }
+</style>
+</head>
+<body>
+<svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L21 7l-4-4L4 16zM14 6l4 4M12 20h9"/></symbol>
+<symbol id="i-pic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="M4 17l5-4 3 3 4-5 5 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 18h10m4 0h4M3 12h1m4 0h13"/><circle cx="11" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
+<symbol id="i-shirt" viewBox="0 0 60 60"><path d="M23 7h14l13 6 6 30-7 2-8-20 1 25Q30 56 18 50l1-25-8 20-7-2 6-30z"/><path d="m23 7 7 8 7-8 2 9-9-1-9 1zM30 15v38M5 39l7 2m36 0 7-2M34 22h5v6h-5z"/></symbol>
+<symbol id="i-dress" viewBox="0 0 60 60"><path d="M22 5 11 11 6 22l8 3 4-7 4 9-10 24q18 9 36 0L38 27l4-9 4 7 8-3-5-11-11-6-8 12Z"/><path d="M22 5l16 22-12 28M30 17l-8 10h16l4 6m-20-4 15 1m1-3 5 1-4-4z"/></symbol>
+<symbol id="i-jacket" viewBox="0 0 60 60"><path d="M22 7h16l13 6 6 35-8 2-8-25 2 24-11 3-2-5-3 5-10-3 2-24-8 25-8-2 6-35z"/><path d="M24 7l6 22 6-22M30 29 18 16l4-2-3-5m11 20 12-13-4-2 3-5M30 29v18M20 34h7v7h-7zM33 34h7v7h-7zM24 7h12"/></symbol>
+<symbol id="i-trousers" viewBox="0 0 60 60"><path d="M17 5h26l7 49H33l-3-32-3 32H10z"/><path d="M17 10h26M30 10v12M24 5v5m12-5v5M22 10l-7 10m23-10 7 10M23 16l-4 38m18-38 4 38M11 50h16m6 0h16"/></symbol>
+<symbol id="i-other" viewBox="0 0 60 60"><path d="M24 17a6 6 0 1 1 6 6v5L6 42v4h48v-4L30 28"/></symbol>
+</defs></svg>
+<header><div class="top">
+  <div class="brand" dir="ltr"><svg width="37" height="40" viewBox="0 0 40 44" aria-hidden="true"><path d="M4 40V18a16 16 0 0 1 32 0v22M9 40V16l11 18 11-18v24M1 40h11m16 0h11" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Mirror<i>Map</i></span></div>
+  <div class="actions">
+    <button id="language" class="plain" type="button"></button>
+    <button id="export" class="primary" type="button"><svg><use href="#i-down"/></svg><span data-t="export"></span></button>
+  </div>
+</div></header>
+<main>
+<section class="controls">
+  <div class="profile"><div class="person"><span class="avatar" id="avatar"></span><div>
+    <label for="profile" data-t="profile"></label>
+    <select id="profile"></select>
+  </div></div><button id="edit" class="plain"><svg><use href="#i-edit"/></svg><span data-t="edit"></span></button></div>
+  <div class="heading"><h1 id="title"></h1><button id="chart" class="plain"><svg><use href="#i-edit"/></svg><span data-t="chart"></span></button></div>
+  <div class="wardrobe" id="wardrobe"></div>
+  <div id="pairing"><label><input id="pair" type="checkbox"><span id="pairlabel"></span></label><span id="pairresult"></span></div>
+  <div class="fit" id="fit" aria-live="polite"></div>
+  <div class="sizeheader"><h2 data-t="compare"></h2><button class="text" id="best"></button></div>
+  <div class="sizes" id="sizes" dir="ltr"></div>
+  <div class="tabletitle"><h2 data-t="details"></h2><span data-t="unit"></span></div>
+  <div id="checks"></div>
+  <p id="explain" class="note"></p>
+</section>
+<section class="visual" aria-label="MirrorMap">
+  <div class="visualhead">
+    <span class="plate" dir="ltr">DINA <b>/</b> <span id="model"></span></span>
+    <button id="photoBtn" class="photoBtn"><svg><use href="#i-pic"/></svg><span data-t="photo"></span></button>
+  </div>
+  <input id="photo" hidden type="file" accept="image/png,image/jpeg,image/webp">
+  <div class="stage" id="stage">
+    <div class="canvas" id="canvas">
+      <img alt="" id="picture" hidden/>
+      <svg id="figure" viewBox="0 0 1000 1280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+      <svg id="overlay" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+      <div id="labels"></div>
+    </div>
+  </div>
+  <div class="visualfoot"><label><input type="checkbox" checked id="guides"><span data-t="guides"></span></label>
+    <span id="height" dir="ltr"></span><button class="plain" id="align" hidden><svg><use href="#i-sliders"/></svg><span data-t="calibrate"></span></button>
+  </div>
+  <div id="adjust" hidden>
+    <p data-t="alignHelp"></p>
+    <div id="sliders"></div>
+    <div class="pair"><button class="text" id="reset" data-t="reset"></button><button class="text" id="remove" data-t="remove"></button></div>
+  </div>
+  <div id="photoStatus" role="status" hidden></div>
+</section>
+</main>
+<footer><span data-t="about"></span><span dir="ltr">MirrorMap 0.2.0 · Dina Torabi · GPL-3.0+</span></footer>
+<dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogHead"><h2 id="modalTitle"></h2><button id="close" class="plain"><svg><use href="#i-close"/></svg></button></div><div id="modal"></div></dialog>
+<noscript>برای فعال کردن ابزار، فایل را در مرورگری با جاوااسکریپت فعال باز کنید. Enable JavaScript to use this report.</noscript>
+<script id="data" type="application/json">{"version": "0.2.0", "profiles": [{"profile_id": "BP_01", "profile_name": "Ava", "height_cm": 168.0, "shoulder_cm": 39.0, "bust_cm": 90.0, "waist_cm": 72.0, "hips_cm": 98.0, "inseam_cm": 78.0, "arm_cm": 58.0}, {"profile_id": "BP_02", "profile_name": "Mina", "height_cm": 160.0, "shoulder_cm": 36.0, "bust_cm": 84.0, "waist_cm": 68.0, "hips_cm": 92.0, "inseam_cm": 73.0, "arm_cm": 55.0}, {"profile_id": "BP_03", "profile_name": "Sara", "height_cm": 175.0, "shoulder_cm": 42.0, "bust_cm": 96.0, "waist_cm": 80.0, "hips_cm": 104.0, "inseam_cm": 82.0, "arm_cm": 61.0}, {"profile_id": "BP_04", "profile_name": "Nora", "height_cm": 164.0, "shoulder_cm": 38.0, "bust_cm": 88.0, "waist_cm": 76.0, "hips_cm": 100.0, "inseam_cm": 76.0, "arm_cm": 57.0}], "garments": [{"garment_id": "G01", "garment_name": "linen shirt", "garment_type": "shirt", "rules": {"bust": [10.0, 18.0], "shoulder": [1.0, 3.0], "sleeve": [1.0, 4.0]}, "sizes": [{"size": "XS", "measurements": {"bust": 100.0, "shoulder": 40.0, "sleeve": 59.0}}, {"size": "S", "measurements": {"bust": 106.0, "shoulder": 41.5, "sleeve": 60.0}}, {"size": "M", "measurements": {"bust": 112.0, "shoulder": 43.0, "sleeve": 61.0}}, {"size": "L", "measurements": {"bust": 118.0, "shoulder": 44.5, "sleeve": 62.0}}, {"size": "XL", "measurements": {"bust": 124.0, "shoulder": 46.0, "sleeve": 63.0}}]}, {"garment_id": "G02", "garment_name": "utility jacket", "garment_type": "jacket", "rules": {"bust": [12.0, 20.0], "shoulder": [2.0, 4.0], "sleeve": [1.0, 4.0]}, "sizes": [{"size": "XS", "measurements": {"bust": 104.0, "shoulder": 41.0, "sleeve": 60.0}}, {"size": "S", "measurements": {"bust": 110.0, "shoulder": 42.5, "sleeve": 61.0}}, {"size": "M", "measurements": {"bust": 116.0, "shoulder": 44.0, "sleeve": 62.0}}, {"size": "L", "measurements": {"bust": 122.0, "shoulder": 45.5, "sleeve": 63.0}}, {"size": "XL", "measurements": {"bust": 128.0, "shoulder": 47.0, "sleeve": 64.0}}]}, {"garment_id": "G03", "garment_name": "wrap dress", "garment_type": "dress", "rules": {"bust": [2.0, 6.0], "waist": [0.0, 4.0], "hips": [2.0, 6.0], "shoulder": [0.0, 2.0]}, "sizes": [{"size": "XS", "measurements": {"bust": 86.0, "waist": 68.0, "hips": 94.0, "shoulder": 37.0}}, {"size": "S", "measurements": {"bust": 90.0, "waist": 72.0, "hips": 98.0, "shoulder": 38.0}}, {"size": "M", "measurements": {"bust": 94.0, "waist": 76.0, "hips": 102.0, "shoulder": 39.0}}, {"size": "L", "measurements": {"bust": 98.0, "waist": 80.0, "hips": 106.0, "shoulder": 40.0}}, {"size": "XL", "measurements": {"bust": 102.0, "waist": 84.0, "hips": 110.0, "shoulder": 41.0}}]}, {"garment_id": "G04", "garment_name": "wide-leg trousers", "garment_type": "trousers", "rules": {"waist": [0.0, 3.0], "hips": [4.0, 8.0], "inseam": [0.0, 2.0]}, "sizes": [{"size": "XS", "measurements": {"waist": 64.0, "hips": 90.0, "inseam": 78.0}}, {"size": "S", "measurements": {"waist": 68.0, "hips": 94.0, "inseam": 79.0}}, {"size": "M", "measurements": {"waist": 72.0, "hips": 98.0, "inseam": 80.0}}, {"size": "L", "measurements": {"waist": 76.0, "hips": 102.0, "inseam": 81.0}}, {"size": "XL", "measurements": {"waist": 80.0, "hips": 106.0, "inseam": 82.0}}]}], "fields": {"bust": "bust_cm", "waist": "waist_cm", "hips": "hips_cm", "shoulder": "shoulder_cm", "sleeve": "arm_cm", "inseam": "inseam_cm"}, "guides": {"bust": "bust", "waist": "waist", "hips": "hip", "shoulder": "shoulder", "sleeve": "wrist", "inseam": null}, "fractions": {"top_of_head": 1.0, "shoulder": 0.818, "bust": 0.72, "waist": 0.62, "hip": 0.53, "knee": 0.285, "ankle": 0.039}}</script>
+<script>/* MirrorMap 0.2.0 • Dina Torabi • GPL-3.0-or-later
+   The CLI and standalone report share a chart, ease rules and landmark fractions.
+   Fit ranking is done before any display rounding. */
+const MirrorEngine = (() => {
+  const units = n => Math.round(n * 100);
+  function compare(data, profile, garment, choice) {
+    const sizes = garment.sizes.map((row, index) => {
+      let total = 0, offset2 = 0;
+      const checks = Object.entries(row.measurements).map(([landmark, garment_cm]) => {
+        const [min_ease_cm, max_ease_cm] = garment.rules[landmark];
+        const body_cm = profile[data.fields[landmark]];
+        const [low, high] = [min_ease_cm, max_ease_cm].map(units);
+        const ease = units(garment_cm) - units(body_cm);
+        const change = Math.max(low, Math.min(high, ease)) - ease;
+        const deviation = Math.abs(2 * ease - low - high);
+        total += Math.abs(change);
+        offset2 += deviation;
+        return {landmark, body_cm, garment_cm, ease_cm: ease / 100, min_ease_cm, max_ease_cm,
+                verdict: change > 0 ? 'tight' : change < 0 ? 'loose' : 'ok',
+                violation_cm: Math.abs(change) / 100, offset_cm: deviation / 200,
+                guide: data.guides[landmark], adjustment_cm: change / 100};
+      });
+      return {index, size: row.size, status: total ? 'no clean fit' : 'fits',
+              total_violation_cm: total / 100, total_offset_cm: offset2 / 200, checks};
+    });
+    sizes.sort((a,b) => a.total_violation_cm - b.total_violation_cm ||
+                       a.total_offset_cm - b.total_offset_cm || a.index - b.index);
+    sizes.forEach((s,i) => {s.rank = i+1; delete s.index;});
+    const selected = sizes.find(s => s.size === choice) || sizes[0];
+    const {garment_id, garment_name, garment_type} = garment;
+    return {garment_id, garment_name, garment_type, recommended_size: sizes[0].size,
+            selected_size: selected.size, status: selected.status, sizes};
+  }
+
+  // Round rational numbers half away from zero, including exact pixel ties.
+  function roundRatio(n, d, places) {
+    const scale = 10n ** BigInt(places);
+    const num = BigInt(Math.abs(n)) * scale, den = BigInt(d);
+    const val = Number((num * 2n + den) / (den * 2n)) / Number(scale);
+    return n < 0 && val ? -val : val;
+  }
+  function placement(data, person, frame) {
+    const {height_cm, arm_cm, shoulder_cm, profile_id, profile_name} = person;
+    const {width_px:w, height_px:h, head_top_y_px:head, floor_y_px:floor, center_x_px:cx} = frame;
+    const span = floor - head, height = units(height_cm), den = 1000 * height;
+    const points = [], frac = data.fractions;
+    const shoulder = Math.round(frac.shoulder * 1000) * height;
+    function point(name, fromFloor, dx = 0) {
+      const x = cx * den + dx, y = floor * den - span * fromFloor;
+      const clipped = [];
+      if (x < 0) clipped.push('left');
+      if (x > w * den) clipped.push('right');
+      if (y < 0) clipped.push('top');
+      if (y > h * den) clipped.push('bottom');
+      points.push({point: name, kind: dx ? 'shoulder_end' : 'vertical',
+                   x_px: roundRatio(x,den,1), y_px: roundRatio(y,den,1),
+                   screen_y: roundRatio(den-fromFloor,den,4),
+                   height_from_floor_cm: roundRatio(fromFloor,100000,1),
+                   inside: !clipped.length, clipped});
+    }
+    for (const [name, fraction] of Object.entries(frac))
+      point(name, Math.round(fraction * 1000) * height);
+    point('wrist', shoulder - units(arm_cm) * 1000);
+    const half = units(shoulder_cm) * span * 500;
+    point('shoulder_left', shoulder, -half);
+    point('shoulder_right', shoulder, half);
+    return {profile: {profile_id, profile_name, height_cm: roundRatio(height,100,1),
+                      shoulder_cm: roundRatio(units(shoulder_cm),100,1),
+                      arm_cm: roundRatio(units(arm_cm),100,1)},
+            frame: {...frame, body_span_px: span}, px_per_cm: roundRatio(span*100,height,2), points};
+  }
+  function report(data, profile, garments, frame, choices) {
+    const place = placement(data, profile, frame);
+    const items = garments.map(g => compare(data, profile, g, choices.get(g.garment_id)));
+    return {version:data.version, profile, garments:items,
+            all_selected_fit:items.every(item => item.status === 'fits'), placement:place,
+            clipped_points:place.points.filter(p => !p.inside).map(p => p.point)};
+  }
+  return {compare, placement, report};
+})();
+if (typeof module !== 'undefined') module.exports = MirrorEngine;
+</script>
+<script>/* Original technical illustration. It marks levels only; fabric and pose are schematic. */
+function plateArt(kind, belted, scale) {
+  const gradient = (id, colours) => '<linearGradient id="'+id+'">'+colours.map((c,i)=>
+    '<stop offset="'+(100*i/(colours.length-1))+'%" stop-color="'+c+'"/>').join('')+'</linearGradient>';
+  const mirror = content => content+'<g transform="scale(-1 1)">'+content+'</g>';
+  const hand = '<path fill="url(#skin)" d="M92 186 Q116 179 122 210 L137 316 Q145 343 146 378 L159 517 Q174 545 169 572 L159 600 Q155 603 155 587 L160 561 150 550 145 571 Q141 578 139 570 L140 540 143 519 115 393 Q111 383 112 361 L90 269 84 213 Z"/><path d="M157 540 Q167 558 162 577 M164 555l-1 24" fill="none" stroke="#ad7556" stroke-width="1"/>';
+  const trousers = '<path fill="url(#pants)" stroke="#776657" d="M-78 376H78 Q116 430 108 535 L121 959 Q72 971 15 959 L0 541 -15 959 Q-72 971 -121 959 L-108 535 Q-116 430 -78 376Z"/>'+
+    mirror('<path d="M55 405 Q78 484 64 663 L77 957 M91 417 Q82 446 63 459M12 880 L21 741" fill="none" stroke="#5d4c40" stroke-opacity=".35" stroke-width="2"/><path d="M78 428Q92 637 86 956L108 955 92 532Z" opacity=".11" fill="#534439"/>')+
+    '<path d="M-83 397H83M0 398v77q15-1 15-30v-46" fill="none" stroke="#635446" stroke-opacity=".65"/>';
+  const arms = mirror(hand);
+  const legs=mirror('<path d="M9 508 110 526 87 710Q100 765 80 841L65 949 71 972H34L36 940Q36 860 28 808L27 713Z" fill="url(#skin)"/><path d="M36 944Q50 987 66 944L80 976Q89 999 60 1000H42Q20 996 32 963Z" fill="#392f30"/><path d="M38 977Q58 969 76 976" stroke="#977665" stroke-width="2" fill="none"/>');
+  const upper = '<path d="M-30 98H30L31 141Q36 157 91 172L111 188 85 295 65 348 -66 348 -103 235 -106 182 -44 156Q-26 153 -30 98Z" fill="url(#skin)"/><path d="M-29 114L30 102 30 134 -12 168 -29 148Z" fill="#905a43" opacity=".33"/>';
+  const face = '<path d="M-48 83Q-65 18-21 7 11-11 45 18 67 34 48 94L32 119H-35Z" fill="#3c302e"/><path d="M-45 60Q-62 50-52 82L-41 92M44 60Q62 50 51 84L41 95" fill="#cd997e"/><path d="M-43 63 Q-36 45-18 25 14 54 46 56L42 95 Q36 112 8 129 Q0 134 -12 127 Q-46 105 -43 63Z" fill="url(#skin)"/><path d="M-49 61 Q-39 17-11 17 Q4 30 47 44M-42 32Q-14 3 21 15" stroke="#896957" stroke-width="2" fill="none" opacity=".6"/><path d="M-28 77q8 5 17 1m21 0q11 4 18-1M-2 80l-4 15 7 2M-10 108q9 5 21-1" stroke="#855546" stroke-width="1.7" fill="none"/>'+mirror('<circle cx="48" cy="90" r="5" fill="#ffebba" stroke="#936744"/>');
+  const dress = mirror('<path d="M32 151 107 177Q122 181 134 216L150 281 95 298 69 230Z" fill="url(#wine)"/><path d="M103 286 146 272M96 204 Q99 254 117 287" stroke="#dda094" opacity=".45" fill="none" stroke-width="2"/>')+
+    '<path d="M-41 155 -101 177Q-89 216-95 259Q-95 290-71 370L-79 405Q-115 455-124 587L-157 823Q-119 847-69 846L-9 856Q50 863 93 841L151 834Q137 707 123 567Q116 472 77 400L70 375Q98 296 95 257L102 177 42 155 0 249Z" fill="url(#wine)" stroke="#6b2539" stroke-width="1.7"/>'+
+    '<path d="M-76 396 Q-27 494 -35 653L-35 845 -102 842Q-42 647-76 396M-90 435Q-135 732 -113 843L-157 823ZM52 399Q118 627 58 851L100 836ZM16 401Q58 625 3 856L37 853Z" fill="#36182c" opacity=".21"/>'+
+    '<path d="M-41 155 Q-8 255 70 377 Q4 460 -26 669L-55 849Q-96 852-153 822 Q-115 456-73 396L-89 294 Q-99 260-93 214L-99 178Z" fill="url(#fold)" stroke="#562034" stroke-width="2"/>'+
+    '<path d="M40 157 2 249 -40 157M-39 157Q23 287 70 377Q-2 522-51 847M-77 417Q-92 551-131 804M-31 420Q-24 580-80 824M80 433Q113 661 121 821M-85 266Q-18 298 48 352M-46 189Q-39 265 6 299" stroke="#e0a9a0" stroke-opacity=".47" fill="none" stroke-width="2"/>'+
+    '<path d="M-73 363Q-7 380 73 361L78 390Q0 405-77 389Z" fill="#602138"/><path d="M-73 368Q6 384 71 369L77 382Q23 398-74 380Z" fill="#a14a5f"/><path d="M66 380Q110 344 119 380L81 395Q98 451 133 518L107 525Q81 467 69 397L54 550 35 535 57 396Q12 398 13 374L55 374Z" fill="url(#wine)" stroke="#552034" stroke-width="2"/><ellipse cx="67" cy="383" rx="14" ry="15" fill="#7e2942"/>';
+  const jacket = kind==='jacket';
+  const cloth = jacket ? 'url(#olive)' : 'url(#ivory)';
+  const shirt = mirror('<path d="M42 157 109 180Q122 180 128 217L145 343 165 508 131 515 102 389 91 281 65 228Z" fill="'+cloth+'" stroke="#796b5f" stroke-width="2"/><path d="M129 489 165 481 167 508 134 515Z" fill="'+cloth+'" stroke="#7b7268"/><path d="M124 368l12 9-16 7m13 59 16 24" stroke="#645a4b" stroke-width="2" opacity=".5" fill="none"/>')+
+    '<path d="M-39 153 -106 178 -95 293 -88 379 -99 481 Q-54 501 0 492 Q41 502 99 481L88 379 95 293 106 178 39 153 0 222Z" fill="'+cloth+'" stroke="#645844" stroke-width="2"/>'+
+    mirror('<path d="M0 225 31 137 60 165 47 222 29 191Z" fill="'+cloth+'" stroke="#7b7166" stroke-width="2"/><path d="M87 265 69 371 78 470M93 281Q70 347 55 353" fill="none" stroke="#5a5345" opacity=".27" stroke-width="2"/>')+
+    '<path d="M-7 211v277M8 211v279" stroke="#67584c" fill="none"/>'+[246,295,344,393,442].map(y=>'<circle cy="'+y+'" r="4" fill="#63523e"/>').join('')+
+    (jacket?mirror('<path d="M23 241H80L78 311Q50 327 23 311Z M23 240V256L51 266 80 256V240ZM21 384H80V457H21Z" stroke="#494d38" stroke-width="2" fill="#7c8068"/><circle cx="51" cy="256" r="4" fill="#c6a575"/>'):'<path d="M25 242H78V296L52 305 25 296Z" stroke="#9f8d7a" fill="none" stroke-width="2"/>');
+  const vest = '<path d="M-48 159Q0 270 48 159L83 170Q70 222 95 252L78 379H-78L-95 252Q-70 222-83 170Z" fill="url(#ivory)" stroke="#90796a" stroke-width="1.6"/>';
+  const defs = '<defs>'+gradient('skin',['#bd856e','#e6bda1','#f3d0b1','#e0aa88','#ba846d'])+
+    gradient('wine',['#561e34','#8b324a','#a75062','#79283f','#9d3e51','#591e37'])+
+    gradient('fold',['#762539','#ad5364','#90384e','#692038','#9f4058','#6b1f37'])+
+    gradient('ivory',['#bcafa0','#fffaf0','#eee5d9','#fdf8e9','#b9ac9c'])+
+    gradient('olive',['#515a47','#858971','#6d735a','#90947a','#48543d'])+
+    gradient('pants',belted||kind==='trousers'?['#28262d','#44404a','#282832','#514d55','#24232a']:['#947f69','#c9b9a2','#af9f8b','#cdbda8','#a08f79'])+'</defs>';
+  return defs+'<ellipse cx="500" cy="1218" rx="213" ry="17" fill="#64432e" opacity=".11"/><g transform="translate(500 62) scale('+1.156*scale+' 1.156)">'+legs+upper+face+arms+(kind==='dress'?dress:kind==='trousers'?vest+trousers:trousers+shirt)+'</g>';
+}
+</script>
+<script>/* MirrorMap offline studio. No network calls, storage or photo exports. */
+'use strict';
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('data').textContent);
+const originals = JSON.parse(JSON.stringify(data.garments));
+const language = () => document.documentElement.lang;
+const msg = (fa,en) => language()==='fa' ? fa : en;
+const words = {
+  chart:['جدول لباس','Size chart'], export:['خروجی','Export'],profile:['پروفایل بدن','Body profile'],edit:['ویرایش اندازه‌ها','Edit measurements'],
+  compare:['مقایسهٔ سایزها','Compare sizes'], details:['بررسی اندازه‌ها','Measurement checks'],
+  unit:['سانتی‌متر','Centimetres'],photo:['انتخاب عکس','Choose photo'],guides:['خطوط راهنما','Show guides'],
+  calibrate:['تنظیم کادر','Align photo'],reset:['بازنشانی','Reset guides'],remove:['حذف عکس','Remove photo'],
+  alignHelp:['خطوط بالای سر و کف پا را تنظیم کن و محور عمودی را وسط بدن قرار بده.','Set the crown and floor lines, then move the vertical axis to the centre of the body.'],
+  about:['قواعد آزادی نمونه‌اند. خطوط بدن تخمینی‌اند و تصویر، تن‌خور واقعی لباس را نشان نمی‌دهد.','Sample ease rules. Guides are estimates. The illustration does not simulate garment fit.'],
+  shoulder:['سرشانه','Shoulder'],bust:['دور سینه','Bust'],waist:['دور کمر','Waist'],hips:['دور باسن','Hips'],
+  inseam:['داخل پا','Inseam'],arm:['طول دست','Arm length'],sleeve:['آستین','Sleeve'],height:['قد','Height'],
+  hip:['باسن','Hip'],wrist:['مچ','Wrist'],knee:['زانو','Knee'],ankle:['مچ پا','Ankle'],top_of_head:['بالای سر','Crown'],
+  floor_y_px:['کف پا','Floor'],center_x_px:['محور بدن','Centre'],head_top_y_px:['بالای سر','Crown'],
+  shirt:['شومیز','Shirt'],trousers:['شلوار','Trousers'],dress:['پیراهن','Dress'],jacket:['کت','Jacket'],
+  ok:['مناسب','In range'],tight:['تنگ','Tight'],loose:['آزاد','Loose'],custom:['اندازه‌های من','My measurements'],
+  invalid:['برای هر اندازه عددی مثبت تا ۱۰٬۰۰۰ با حداکثر دو رقم اعشار وارد کن.','Enter positive values up to 10,000 with at most two decimal places.'],
+  armError:['طول دست باید از ۸۱٫۸٪ قد کمتر باشد.','Arm length must be less than 81.8% of height.'],
+  local:['عکس روی همین دستگاه می‌ماند و در خروجی ذخیره نمی‌شود.','The photo stays on this device and is excluded from exports.'],
+  photoError:['عکس باز نشد. یک فایل JPG، PNG یا WebP تا ۲۰ مگابایت انتخاب کن.','Choose a valid JPG, PNG or WebP up to 20 MB.'],
+  noFit:['نزدیک‌ترین سایز','Closest size'],best:['پیشنهاد','Best size'],close:['بستن','Close']
+};
+const titles = new Map([['linen shirt',['شومیز کتان','Linen shirt']],['utility jacket',['کت جیب‌دار','Utility jacket']],
+  ['wrap dress',['پیراهن چپ‌وراست','Wrap dress']],['wide-leg trousers',['شلوار دمپاگشاد','Wide-leg trousers']]]);
+const t = key => Object.hasOwn(words,key) ? msg(...words[key]) : key;
+const esc = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const digits = x => String(x).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[٫,]/g,'.').trim();
+const n = value => Number(value).toLocaleString(language(),{useGrouping:false,maximumFractionDigits:2});
+const cm = value => n(value)+msg(' سانتی‌متر',' cm');
+const photoDefault = (w,h) => ({frame_id:'LOCAL',frame_name:'Local frame',width_px:w,height_px:h,
+  head_top_y_px:Math.round(h*.05),floor_y_px:Math.round(h*.95),center_x_px:Math.round(w*.5)});
+const sample = {...photoDefault(1000,1280),frame_id:'PLATE',frame_name:'Illustration',head_top_y_px:62,floor_y_px:1218};
+let frame = {...sample}, photoUrl='', photoToken=0, focusGuide='', custom=null;
+let index = Math.max(0,data.garments.findIndex(g=>g.garment_type==='dress'));
+let person = data.profiles[0], current, active, selected;
+const choices = new Map();
+const pants = data.garments.find(g=>g.garment_type==='trousers');
+const fields = ['height','shoulder','arm','bust','waist','hips','inseam'];
+const icon = kind => ['shirt','jacket','dress','trousers'].includes(kind)?kind:'other';
+function nameOf(g) {
+  return titles.has(g.garment_name) ? msg(...titles.get(g.garment_name)) : g.garment_name;
+}
+function personSelect() {
+  $('profile').replaceChildren();
+  [...data.profiles,...(custom?[custom]:[])].forEach((p,i)=>{
+    const label = p===custom?t('custom'):p.profile_name;
+    const dup = data.profiles.filter(q=>p.profile_name===q.profile_name).length>1;
+    $('profile').add(new Option(label+(dup?' · '+p.profile_id:''),i,false,p===person));
+  });
+  $('avatar').textContent=person===custom?'M':person.profile_name.slice(0,1);
+}
+function langUI(){
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  $('language').textContent=msg('EN','فارسی');
+  $('close').setAttribute('aria-label',t('close'));
+  $('language').setAttribute('aria-label',msg('English','فارسی'));
+  if(data.garments.some(g=>!titles.has(g.garment_name)))
+    document.querySelector('footer span').textContent=msg('خطوط تخمینی‌اند. صحت جدول سایز را بررسی کن.','Estimated guides. Verify the chart before use.');
+  personSelect();
+  $('wardrobe').replaceChildren();
+  data.garments.forEach((g,i)=>{
+    const b=document.createElement('button'), type=icon(g.garment_type);
+    const short=type!=='other'&&data.garments.filter(x=>x.garment_type===g.garment_type).length===1;
+    b.innerHTML='<svg><use href="#i-'+type+'"/></svg><span>'+esc(short?t(type):nameOf(g))+'</span>';
+    b.title=nameOf(g);
+    b.onclick=()=>{index=i;focusGuide='';render();};
+    $('wardrobe').append(b);
+  });
+  if(photoUrl) sliderUI();
+  render();
+}
+function render(){
+  const g=data.garments[index];
+  const paired=pants && ['shirt','jacket'].includes(g.garment_type);
+  $('pairing').hidden=!paired;
+  const items=paired && $('pair').checked?[g,pants]:[g];
+  current=MirrorEngine.report(data,person,items,frame,choices);
+  active=current.garments[0];
+  selected=active.sizes.find(s=>s.size===active.selected_size);
+  $('title').textContent=nameOf(g);
+  const edited=JSON.stringify(g.sizes)!==JSON.stringify(originals[index].sizes);
+  $('model').textContent=g.garment_id;
+  $('chart').querySelector('span').textContent=edited?msg('جدول ویرایش‌شده','Edited chart'):t('chart');
+  [...$('wardrobe').children].forEach((b,i)=>{
+    b.classList.toggle('chosen',index===i);
+    b.setAttribute('aria-pressed',String(i===index));
+  });
+  if(paired){
+    $('pairlabel').textContent=msg('بررسی هم‌زمان با ','Also check ')+nameOf(pants);
+    const other=current.garments[1];
+    $('pairresult').textContent=other?other.selected_size+' · '+(other.status==='fits'?t('ok'):msg('نیاز به اصلاح','Outside range')):'';
+    $('pairresult').className=other?.status==='fits'?'ok':'bad';
+  }
+  const issues=selected.checks.filter(c=>c.verdict!=='ok');
+  const fitText=issues.length?msg('این سایز کاملاً مناسب نیست','Outside the target range'):msg('این سایز مناسب است','Within the target range');
+  const summary=issues.length?issues.map(c=>{
+    const v=cm(Math.abs(c.adjustment_cm));
+    return t(c.landmark)+' '+v+' '+(c.adjustment_cm>0?msg('کمتر از حداقل','below minimum'):msg('بیشتر از حداکثر','above maximum'));
+  }).join(msg('، ',' · ')):msg('تمام اندازه‌های بررسی‌شده در محدودهٔ مجازند.','Every checked measurement is inside its allowed range.');
+  $('fit').classList.toggle('issue',!!issues.length);
+  $('fit').innerHTML='<span class="letter" dir="ltr">'+esc(selected.size)+'</span><div><strong>'+fitText+'</strong><p>'+summary+'</p></div>';
+  $('best').textContent=t(active.sizes[0].status==='fits'?'best':'noFit')+' · '+active.recommended_size;
+  $('best').onclick=()=>{choices.delete(g.garment_id);render();};
+  const lastFocus=document.activeElement?.dataset.size;
+  $('sizes').replaceChildren();
+  g.sizes.forEach(row=>{
+    const b=document.createElement('button');
+    b.textContent=row.size;
+    b.dataset.size=row.size;
+    b.classList.toggle('chosen',selected.size===row.size);
+    b.setAttribute('aria-pressed',String(selected.size===row.size));
+    b.onclick=()=>{choices.set(g.garment_id,row.size);render();};
+    $('sizes').append(b);
+    if(lastFocus===row.size)b.focus({preventScroll:true});
+  });
+  const headers=msg(['اندازه','بدن','لباس','آزادی','وضعیت'],['Point','Body','Item','Ease','Fit']);
+  $('checks').innerHTML='<table><thead><tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+
+    selected.checks.map(c=>{
+      const verdict=['inseam','sleeve'].includes(c.landmark) && c.verdict!=='ok'?
+        (c.verdict==='tight'?msg('کوتاه','Short'):msg('بلند','Long')):t(c.verdict);
+      const target=n(c.min_ease_cm)+'–'+n(c.max_ease_cm);
+      return '<tr data-row="'+c.landmark+'"><td><button class="text" data-detail="'+c.landmark+'">'+t(c.landmark)+'</button></td><td>'+n(c.body_cm)+'</td><td>'+n(c.garment_cm)+'</td><td dir="ltr">'+(c.ease_cm>0?'+':'')+n(c.ease_cm)+'</td><td class="'+(c.verdict==='ok'?'ok':'bad')+'">'+verdict+'<br><small dir="ltr">'+target+'</small></td></tr>';
+    }).join('')+'</tbody></table>';
+  $('explain').textContent=msg('آزادی یعنی اختلاف اندازهٔ لباس و بدن. بازهٔ مجاز زیر هر وضعیت آمده است. برای جزئیات روی نام اندازه بزن.','Ease is garment minus body. The allowed range appears below each verdict. Select a measurement for details.')+
+    (items.length>1?msg(' هر لباس جداگانه بررسی می‌شود.',' Each garment is checked independently.'):'');
+  $('checks').querySelectorAll('button').forEach(b=>b.onclick=()=>detail(b.dataset.detail));
+  if(!photoUrl){
+    const scale=Math.min(1.16,Math.max(.84,(person.shoulder_cm/person.height_cm)*1000/226));
+    $('figure').innerHTML=plateArt(icon(g.garment_type),items.length>1,scale);
+  }
+  $('height').textContent=person.height_cm+' cm  /  '+current.placement.px_per_cm+' px/cm';
+  paint();
+}
+function detail(key){
+  const c=selected.checks.find(c=>c.landmark===key);
+  focusGuide=c.guide||'';paint();
+  const low=n(c.min_ease_cm), high=n(c.max_ease_cm);
+  const target=msg('آزادی مجاز از '+low+' تا '+high+' سانتی‌متر است.','Allowed ease is '+low+' to '+high+' cm.');
+  const change=cm(Math.abs(c.adjustment_cm));
+  const help=c.adjustment_cm===0?msg('این اندازه در محدودهٔ مجاز است.','This measurement is in range.'):
+    (c.adjustment_cm>0?msg('اندازهٔ لباس باید '+change+' بیشتر باشد تا به حداقل برسد.','The garment needs '+change+' more to reach the lower limit.'):
+    msg('اندازهٔ لباس باید '+change+' کمتر باشد تا به حداکثر برسد.','The garment needs '+change+' less to reach the upper limit.'));
+  openModal(t(key)+' · '+selected.size,'<p>'+target+'</p><p>'+help+'</p>'+
+    (key==='inseam'?'<p>'+msg('قد داخل پای بدن از فاق تا زمین و طول درز شلوار از فاق تا دمپا است. محل فاق روی تصویر مشخص نیست.','Measure crotch to floor on the body and crotch to hem on the trousers. There is no crotch anchor.')+'</p>':''));
+}
+function resize(){
+  const r=$('stage').getBoundingClientRect();
+  const scale=Math.min(r.width/frame.width_px,r.height/frame.height_px);
+  $('canvas').style.width=frame.width_px*scale+'px';
+  $('canvas').style.height=frame.height_px*scale+'px';
+}
+function paint(){
+  const {width_px:w,height_px:h,center_x_px:cx,head_top_y_px:head,floor_y_px:floor}=frame;
+  const points=current.placement.points;
+  const on=$('guides').checked;
+  $('overlay').hidden=!on;
+  $('overlay').style.display=on?'block':'none';
+  $('labels').hidden=!on;
+  $('labels').replaceChildren();
+  $('overlay').setAttribute('viewBox','0 0 '+w+' '+h);
+  const ink=photoUrl?'#ffffff':'#79455a';
+  let lines='';
+  const line=(x,y,x2,y2,c,wide=false)=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+(wide?2:1)+'" vector-effect="non-scaling-stroke" stroke-dasharray="'+(wide?'6 2':'4 4')+'"/>';
+  lines+=line(cx,head,cx,floor,ink);
+  for (const y of [head,floor])lines+=line(w*.1,y,w*.9,y,ink);
+  const shape=Math.min(w,h);
+  const pointsByName=Object.fromEntries(points.map(p=>[p.point,p]));
+  const half=pointsByName.shoulder_right.x_px-cx;
+  const allChecks=current.garments.flatMap(item=>item.sizes.find(s=>s.size===item.selected_size).checks);
+  const rows=['shoulder','bust','waist','hip','knee','ankle'];
+  if(allChecks.some(c=>c.guide==='wrist')) rows.push('wrist');
+  rows.forEach((key,i)=>{
+    const p=pointsByName[key];
+    if(!p.inside)return;
+    const issue=allChecks.some(c=>c.guide===key&&c.verdict!=='ok');
+    const active=key===focusGuide;
+    const col=active?'#ba3c66':issue?'#ce6c22':ink;
+    const right=i%2===0;
+    const end=right?w*.91:w*.09;
+    const start=key==='shoulder'?cx-half:cx+(right?-1:1)*Math.min(half,w*.18);
+    lines+=line(start,p.y_px,end,p.y_px,col,active||issue);
+    const dots=key==='shoulder'?[cx-half,cx+half]:[cx];
+    for(const x of dots)
+      lines+='<circle cx="'+x+'" cy="'+p.y_px+'" r="'+shape*(active?.012:.008)+'" fill="'+(active||issue?col:'#73324b')+'" stroke="white" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
+    const b=document.createElement('button');
+    b.textContent=t(key);b.dir=document.documentElement.dir;
+    b.style.top=(100*p.y_px/h)+'%';b.style[right?'right':'left']='2%';
+    b.className=active?'active':issue?'warning':'';
+    b.setAttribute('aria-pressed',String(active));b.dataset.guide=key;
+    if(active) b.textContent+=' · '+n(p.height_from_floor_cm)+' '+msg('سم','cm');
+    b.title=msg('ارتفاع از کف پا ','Height above floor ')+cm(p.height_from_floor_cm);
+    b.onclick=()=>{focusGuide=active?'':key;paint();$('labels').querySelector('[data-guide="'+key+'"]')?.focus({preventScroll:true});};
+    $('labels').append(b);
+  });
+  $('overlay').innerHTML=lines;
+  document.querySelectorAll('tr[data-row]').forEach(tr=>tr.classList.toggle('highlight',data.guides[tr.dataset.row]===focusGuide && on));
+  $('photoStatus').hidden=!photoUrl;
+  $('photoStatus').textContent=current.clipped_points.length?msg('تعداد نقاط خارج از عکس ','Points outside the photo ')+n(current.clipped_points.length):t('local');
+  resize();
+}
+function openModal(title,content){
+  $('modalTitle').textContent=title;
+  $('modal').innerHTML=content;
+  $('dialog').showModal();
+}
+$('close').onclick=()=>$('dialog').close();
+$('dialog').addEventListener('close',()=>{$('modal').replaceChildren();});
+$('edit').onclick=()=>{
+  openModal(t('edit'),'<p>'+msg('همهٔ اندازه‌ها را به سانتی‌متر وارد کن. این تغییرات فقط تا زمان بستن فایل باقی می‌مانند.','Use centimetres. Edits last until you close or reload this file.')+'</p>'+
+    '<form id="measure"><div class="inputs">'+fields.map(k=>'<label>'+t(k)+'<input type="text" inputmode="decimal" id="v_'+k+'" value="'+person[k+'_cm']+'" maxlength="12" required></label>').join('')+
+    '</div><p class="bad" role="alert" id="invalid"></p><button class="primary">'+msg('اعمال اندازه‌ها','Apply measurements')+'</button></form>');
+  $('measure').onsubmit=e=>{
+    e.preventDefault();
+    let id='CUSTOM';
+    while(data.profiles.some(p=>p.profile_id.toLowerCase()===id.toLowerCase()))id+='_';
+    const p={profile_id:id,profile_name:'Custom'};
+    for(const k of fields){
+      const el=$('v_'+k), s=digits(el.value);
+      if(!validCm(s)){
+        $('invalid').textContent=t('invalid');el.focus();return;
+      }
+      p[k+'_cm']=Number(s);
+    }
+    if(Math.round(p.arm_cm*100)*1000>=Math.round(p.height_cm*100)*818){
+      $('invalid').textContent=t('armError');$('v_arm').focus();return;
+    }
+    custom=person=p;
+    choices.clear();focusGuide='';personSelect();render();$('dialog').close();
+  };
+};
+$('profile').onchange=()=>{
+  person=data.profiles[Number($('profile').value)]||custom;
+  choices.clear();focusGuide='';personSelect();render();
+};
+$('pair').onchange=render;
+$('guides').onchange=paint;
+$('language').onclick=()=>{
+  const fa=language()!=='fa';
+  document.documentElement.lang=fa?'fa':'en';
+  document.documentElement.dir=fa?'rtl':'ltr';
+  langUI();
+};
+function sliderUI(){
+  const {height_px:h,width_px:w}=frame;
+  $('sliders').replaceChildren();
+  for(const key of ['head_top_y_px','floor_y_px','center_x_px']){
+    const label=document.createElement('label');
+    const slider=document.createElement('input'), o=document.createElement('output');
+    slider.type='range';slider.id=key;slider.step='1';
+    slider.min=key==='center_x_px'?0:key==='head_top_y_px'?-Math.round(h/2):1;
+    slider.max=key==='center_x_px'?w:key==='head_top_y_px'?h-1:Math.round(1.5*h);
+    slider.value=frame[key];
+    slider.oninput=()=>{
+      let v=Number(slider.value);
+      if(key==='head_top_y_px')v=Math.min(v,frame.floor_y_px-1);
+      if(key==='floor_y_px')v=Math.max(v,frame.head_top_y_px+1);
+      slider.value=v;frame[key]=v;o.value=v+' px';
+      $('guides').checked=true;render();
+    };
+    o.value=frame[key]+' px';
+    label.append(t(key),slider,o);$('sliders').append(label);
+  }
+}
+function setPhoto(url,w,h){
+  if(photoUrl)URL.revokeObjectURL(photoUrl);
+  photoUrl=url;focusGuide='';
+  if(url){
+    frame=photoDefault(w,h);$('picture').src=url;sliderUI();
+  } else {
+    frame={...sample};$('picture').removeAttribute('src');
+  }
+  $('picture').hidden=!url;
+  $('figure').style.display=url?'none':'block';
+  $('adjust').hidden=$('align').hidden=!url;
+  $('guides').checked=true;$('height').hidden=!!url;
+  $('align').setAttribute('aria-expanded',String(!!url));
+  $('overlay').style.filter=url?'drop-shadow(0 1px 2px #160715)':'';
+  render();
+}
+$('photoBtn').onclick=()=>$('photo').click();
+$('photo').onchange=async()=>{
+  const file=$('photo').files[0];
+  if(!file)return;
+  $('photo').value='';
+  const token=++photoToken;
+  let url;
+  try{
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>20*1024*1024)throw Error();
+    url=URL.createObjectURL(file);
+    const img=new Image();img.src=url;await img.decode();
+    if(token!==photoToken){URL.revokeObjectURL(url);return;}
+    if(img.naturalWidth<20||img.naturalHeight<20||img.naturalWidth*img.naturalHeight>50000000||
+        Math.max(img.naturalWidth,img.naturalHeight)>20000)throw Error();
+    setPhoto(url,img.naturalWidth,img.naturalHeight);
+  }catch{
+    if(url)URL.revokeObjectURL(url);
+    if(token===photoToken){$('photoStatus').hidden=false;$('photoStatus').textContent=t('photoError');}
+  }
+};
+$('remove').onclick=()=>{photoToken++;setPhoto('',0,0);};
+$('align').onclick=()=>{
+  $('adjust').hidden=!$('adjust').hidden;
+  $('align').setAttribute('aria-expanded',String(!$('adjust').hidden));
+};
+$('reset').onclick=()=>{
+  frame=photoDefault(frame.width_px,frame.height_px);$('guides').checked=true;
+  sliderUI();render();
+};
+function download(name,content,type){
+  const u=URL.createObjectURL(new Blob([content],{type:type+';charset=utf-8'}));
+  const a=document.createElement('a');a.href=u;a.download=name;
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),15000);
+  $('dialog').close();
+}
+function guideFile(){
+  const {width_px:w,height_px:h}=frame;
+  const p=current.placement.points;
+  const l=p.find(pt=>pt.point==='shoulder_left').x_px,r=p.find(pt=>pt.point==='shoulder_right').x_px;
+  const scale=Math.min(w,h)/1000;
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><title>MirrorMap · estimated guides</title>';
+  for(const pt of p){
+    const x=pt.x_px,y=pt.y_px;
+    if(pt.kind==='vertical'){
+      svg+='<path d="M'+l+' '+y+'H'+r+'" fill="none" stroke="#7c2d45" stroke-width="'+2*scale+'" stroke-dasharray="'+10*scale+' '+6*scale+'"/>';
+      svg+='<text x="'+Math.max(0,Math.min(w-265*scale,r+10*scale))+'" y="'+Math.max(22*scale,y-7*scale)+'" font-size="'+20*scale+'" font-family="sans-serif" fill="#7c2d45">'+pt.point+' '+pt.height_from_floor_cm+' cm</text>';
+    }
+    svg+='<circle id="'+pt.point+'" cx="'+x+'" cy="'+y+'" r="'+6*scale+'" fill="#7c2d45"/>';
+  }
+  return svg+'</svg>';
+}
+function csvProfile(){
+  // Use a fixed, formula-safe identifier. Do not copy a personal name to a shareable CSV.
+  const keys=['height_cm','shoulder_cm','bust_cm','waist_cm','hips_cm','inseam_cm','arm_cm'];
+  return 'profile_id,profile_name,'+keys.join(',')+'\r\nCUSTOM,Custom,'+keys.map(k=>person[k]).join(',')+'\r\n';
+}
+$('export').onclick=()=>{
+  const items=[['JSON',msg('گزارش سایزها و مختصات','Fit report and coordinates')],
+    ['SVG',msg('خطوط راهنمای شفاف','Transparent landmark guides')],['CSV',msg('اندازه‌های بدن','Body measurements')],['Chart',msg('جدول اندازه‌های لباس','Garment size chart')]];
+  openModal(t('export'),'<p>'+t('local')+' '+msg('گزارش و جدول شامل اندازه‌های بدن هستند.','The report and table include body measurements.')+'</p>'+
+    items.map(([id,label])=>'<button class="download" id="save'+id+'">'+label+'<b>'+(id==='Chart'?'CSV':id)+' ↓</b></button>').join(''));
+  $('saveJSON').onclick=()=>download('MirrorMap-report.json',JSON.stringify(current,null,2),'application/json');
+  $('saveSVG').onclick=()=>download('MirrorMap-guides.svg',guideFile(),'image/svg+xml');
+  $('saveChart').onclick=()=>download('garment_sizes.csv',csvChart(),'text/csv');
+  $('saveCSV').onclick=()=>download('body_profiles.csv',csvProfile(),'text/csv');
+};
+$('chart').onclick=()=>{
+  const garment=data.garments[index];
+  const keys=Object.keys(garment.rules);
+  openModal(nameOf(garment),'<p>'+msg('اندازه‌های نهایی لباس را به سانتی‌متر وارد کن. برای سینه، کمر و باسن دور کامل را بنویس. برای نگهداری تغییرات، از منوی خروجی جدول لباس را ذخیره کن.','Enter finished garment measurements in cm. Use full circumferences for bust, waist and hips. Export the garment CSV to keep your changes.')+'</p>'+
+    '<form id="chartForm"><div class="chartWrap"><table class="chartTable"><thead><tr><th>'+msg('سایز','Size')+'</th>'+keys.map(k=>'<th>'+t(k)+'</th>').join('')+'</tr></thead><tbody>'+
+    garment.sizes.map((row,i)=>'<tr><td dir="ltr">'+esc(row.size)+'</td>'+keys.map(k=>'<td><input inputmode="decimal" maxlength="12" required aria-label="'+esc(row.size)+' '+t(k)+'" id="chart_'+i+'_'+k+'" value="'+row.measurements[k]+'"></td>').join('')+'</tr>').join('')+
+    '</tbody></table></div><button id="restore" type="button" class="text">'+msg('بازگرداندن جدول اولیه','Restore original chart')+'</button><p class="bad" role="alert" id="invalid"></p><button class="primary">'+msg('اعمال و محاسبهٔ دوباره','Apply and recalculate')+'</button></form>');
+  $('restore').onclick=()=>originals[index].sizes.forEach((row,i)=>{
+    for(const k of keys)$('chart_'+i+'_'+k).value=row.measurements[k];
+  });
+  $('chartForm').onsubmit=e=>{
+    e.preventDefault();
+    const updated=[];
+    for(const [i,row] of garment.sizes.entries()){
+      const measurements={};
+      for(const k of keys){
+        const el=$('chart_'+i+'_'+k), s=digits(el.value);
+        if(!validCm(s)){
+          $('invalid').textContent=t('invalid');el.focus();return;
+        }
+        measurements[k]=Number(s);
+      }
+      updated.push({size:row.size,measurements});
+    }
+    garment.sizes=updated;choices.delete(garment.garment_id);focusGuide='';render();$('dialog').close();
+  };
+};
+function validCm(s){return /^\d+(?:\.\d{1,2})?$/.test(s)&&Number(s)>0&&Number(s)<=10000;}
+function csvChart(){
+  const columns=['bust','waist','hips','shoulder','sleeve','inseam'];
+  const quoted=value=>{
+    const v=String(value);
+    return '"'+(/^[=+@\-\t\r]/.test(v)?"'":"")+v.replace(/"/g,'""')+'"';
+  };
+  const rows=['garment_id,garment_name,garment_type,size,'+columns.map(k=>k+'_cm').join(',')];
+  for(const g of data.garments)for(const row of g.sizes){
+    rows.push([g.garment_id,g.garment_name,g.garment_type,row.size].map(quoted)
+      .concat(columns.map(k=>row.measurements[k]??'')).join(','));
+  }
+  return rows.join('\r\n')+'\r\n';
+}
+new ResizeObserver(resize).observe($('stage'));
+langUI();
+</script>
+</body></html>

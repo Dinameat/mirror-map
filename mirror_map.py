@@ -9,6 +9,7 @@ Standard library only. No camera, no image, no model: numbers only.
 Author: Dina Torabi (https://github.com/Dinameat)
 Copyright (c) 2026 Dina Torabi. Licensed under GPL-3.0-or-later (see LICENSE).
 """
+# Integration and validation changes 2026-12-27. See CHANGELOG.md.
 from __future__ import annotations
 
 import argparse
@@ -21,6 +22,8 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Context, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, NoReturn
+
+from mirror_core import ANCHOR_FRACTIONS, SHOULDER_FRACTION, default_root
 
 EXIT_OK = 0
 EXIT_USAGE = 1
@@ -74,16 +77,6 @@ LANDMARK_SIZE_COLUMN = {
     "inseam": "inseam_cm",
 }
 
-# Standard anthropometric approximations: landmark height as a fraction of stature.
-ANCHOR_FRACTIONS = (
-    ("top_of_head", Decimal("1.000")),
-    ("shoulder", Decimal("0.818")),
-    ("bust", Decimal("0.720")),
-    ("waist", Decimal("0.620")),
-    ("hip", Decimal("0.530")),
-    ("knee", Decimal("0.285")),
-    ("ankle", Decimal("0.039")),
-)
 
 # Wide enough that rounding a very large or very precise measurement never overflows
 # the default 28-digit context.
@@ -149,7 +142,7 @@ def _parse_decimal(raw: str, field_name: str, context: str) -> Decimal:
         value = Decimal(text)
     except InvalidOperation as exc:
         raise MapDataError(f"{context}: invalid {field_name} {raw!r}") from exc
-    if not value.is_finite():
+    if not value.is_finite() or not -50 <= value.adjusted() <= 50:
         raise MapDataError(f"{context}: invalid {field_name} {raw!r}")
     return value
 
@@ -190,9 +183,11 @@ def _iter_csv_rows(
         raise MapDataError(f"Missing {label} file: {path}")
     try:
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
-            reader = csv.DictReader(handle)
+            reader = csv.DictReader(handle, strict=True)
             if not reader.fieldnames:
                 raise MapDataError(f"{path}: missing CSV header")
+            if len(set(reader.fieldnames)) != len(reader.fieldnames):
+                raise MapDataError(f"{path}: duplicate CSV column")
             missing = [col for col in expected if col not in reader.fieldnames]
             if missing:
                 raise MapDataError(f"{path}: missing required columns: {', '.join(missing)}")
@@ -213,7 +208,7 @@ def _iter_csv_rows(
 
 def load_profiles(path: Path) -> list[Profile]:
     profiles: list[Profile] = []
-    seen_ids: dict[str, str] = {}  # lower-cased profile_id -> as written in the file
+    seen_ids: dict[str, str] = {}
     measurement_fields = tuple(f for f in PROFILE_COLUMNS if f.endswith("_cm"))
 
     for context, row in _iter_csv_rows(path, "body profiles", PROFILE_COLUMNS):
@@ -234,6 +229,8 @@ def load_profiles(path: Path) -> list[Profile]:
         values = {
             f: _parse_positive_decimal(row[f], f, context) for f in measurement_fields
         }
+        if values["arm_cm"] >= SHOULDER_FRACTION * values["height_cm"]:
+            raise MapDataError(f"{context}: arm_cm must be less than 0.818 × height_cm")
         seen_ids[profile_id.lower()] = profile_id
         profiles.append(
             Profile(
@@ -292,18 +289,12 @@ def load_rules(path: Path) -> dict[tuple[str, str], EaseRule]:
 def load_sizes(path: Path, rules: dict[tuple[str, str], EaseRule]) -> list[SizeRow]:
     rows: list[SizeRow] = []
     seen: set[tuple[str, str]] = set()
-    garment_ids: dict[str, str] = {}  # lower-cased garment_id -> as written in the file
+    ids: dict[str, str] = {}
 
     for context, row in _iter_csv_rows(path, "garment sizes", SIZE_COLUMNS):
         garment_id = row["garment_id"].strip()
         if not garment_id:
             raise MapDataError(f"{context}: empty garment_id")
-        earlier_gid = garment_ids.get(garment_id.lower())
-        if earlier_gid is not None and earlier_gid != garment_id:
-            raise MapDataError(
-                f"{context}: garment_id {garment_id!r} differs only in letter case from {earlier_gid!r}"
-            )
-        garment_ids[garment_id.lower()] = garment_id
         garment_name = row["garment_name"].strip()
         if not garment_name:
             raise MapDataError(f"{context}: empty garment_name for {garment_id}")
@@ -314,7 +305,13 @@ def load_sizes(path: Path, rules: dict[tuple[str, str], EaseRule]) -> list[SizeR
         if not size:
             raise MapDataError(f"{context}: empty size for {garment_id}")
 
-        key = (garment_id, size)
+        earlier_gid = ids.get(garment_id.lower())
+        if earlier_gid is not None and earlier_gid != garment_id:
+            raise MapDataError(
+                f"{context}: garment_id {garment_id!r} differs only in letter case from {earlier_gid!r}"
+            )
+        ids[garment_id.lower()] = garment_id
+        key = (garment_id, size.lower())
         if key in seen:
             raise MapDataError(f"{context}: duplicate size {size!r} for garment {garment_id!r}")
 
@@ -947,17 +944,8 @@ def _add_common_options(
 
 
 def default_data_dir(script_dir: Path, cwd: Path | None = None) -> Path:
-    """Folder that holds the default data/ CSVs.
+    return default_root(script_dir, cwd, "ease_rules.csv")
 
-    Normally they sit next to the script. After `pip install .` the module lives in
-    site-packages without the CSVs, so the current working directory is tried next.
-    """
-    if (script_dir / "data" / "ease_rules.csv").is_file():
-        return script_dir
-    here = cwd if cwd is not None else Path.cwd()
-    if (here / "data" / "ease_rules.csv").is_file():
-        return here
-    return script_dir
 
 
 def build_parser(default_dir: Path) -> argparse.ArgumentParser:

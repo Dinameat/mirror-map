@@ -1,0 +1,1 @@
+"""Offline MirrorMap report resources."""

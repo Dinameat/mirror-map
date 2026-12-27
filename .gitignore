@@ -6,3 +6,6 @@ dist/
 .venv/
 .DS_Store
 *.svg
+private.html
+my-data/
+MirrorMap-report.json

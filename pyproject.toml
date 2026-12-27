@@ -1,20 +1,20 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mirror-map"
-version = "0.1.0"
-description = "Educational CLI for synthetic garment-size recommendations and body landmark anchors for a virtual mirror."
+version = "0.2.0"
+description = "Garment size comparisons, frame landmarks and offline fitting reports."
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = []
 authors = [
     { name = "Dina Torabi", email = "dina.torabi@gmail.com" },
 ]
-license = { text = "GPL-3.0-or-later" }
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE"]
 classifiers = [
-    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Programming Language :: Python :: 3",
 ]
 
@@ -24,5 +24,16 @@ Homepage = "https://github.com/Dinameat/mirror-map"
 [project.scripts]
 mirror-map = "mirror_map:main"
 
+mirror-overlay = "mirror_overlay:main"
+mirror-studio = "mirror_studio:main"
+
 [tool.setuptools]
-py-modules = ["mirror_map"]
+py-modules = ["mirror_map", "mirror_overlay", "mirror_core", "mirror_studio"]
+packages = ["mirror_ui", "mirror_ui.data"]
+
+[tool.setuptools.package-dir]
+"mirror_ui.data" = "data"
+
+[tool.setuptools.package-data]
+"mirror_ui" = ["*.html", "*.css", "*.js"]
+"mirror_ui.data" = ["*.csv"]

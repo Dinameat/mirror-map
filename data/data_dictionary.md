@@ -6,7 +6,7 @@ MirrorMap is only the **measurement and anchor layer** that a virtual mirror nee
 
 ## `body_profiles.csv`
 
-One row per synthetic body.
+One row per synthetic body, with case-insensitive ID uniqueness. The overlay reader uses the height, shoulder width and arm length from the same table.
 
 | Column | Type | Rule |
 |---|---|---|
@@ -18,7 +18,7 @@ One row per synthetic body.
 | `waist_cm` | number > 0 | Natural waist circumference |
 | `hips_cm` | number > 0 | Hip circumference |
 | `inseam_cm` | number > 0 | Inside leg length, crotch to floor |
-| `arm_cm` | number > 0 | Shoulder to wrist, arm hanging straight |
+| `arm_cm` | number > 0 | Shoulder to wrist, arm hanging straight, less than `0.818 × height_cm` |
 
 ## `ease_rules.csv`
 
@@ -46,7 +46,7 @@ Which body measurement each landmark uses:
 
 ## `garment_sizes.csv`
 
-One row per garment per size.
+One row per garment per size. Garment inseam runs from crotch to the finished hem. IDs and size labels must be unique within their respective scopes after lowercasing.
 
 | Column | Type | Rule |
 |---|---|---|
@@ -105,14 +105,14 @@ These are population averages applied to one height. They are not measured on th
 
 The program stops with `Error: ...` on stderr when:
 
-- a file is missing, cannot be read, is not valid UTF-8, has no header, or lacks a required column;
+- a file is missing, cannot be read, is not valid UTF-8, has no header, lacks a required column, has duplicate column names, or has malformed CSV quoting;
 - there are no profiles, no ease rules or no garment sizes;
 - a row has the wrong number of fields, or an empty ID, name, size or garment type;
-- a `profile_id` is duplicated, a `garment_id` is reused with different letter case (`G1` and `g1`), or a (`garment_id`, `size`) pair is duplicated;
+- a `profile_id` is duplicated, a `garment_id` is reused with different letter case (`G1` and `g1`), a size label is repeated with different letter case, or a (`garment_id`, `size`) pair is duplicated;
 - a size row uses a different `garment_name` or `garment_type` than another size of the same garment;
 - a garment type is not in `ease_rules.csv`, or a garment measures a landmark with no rule for its type;
 - a garment measures no landmark, or two sizes of the same garment measure different sets of landmarks;
-- a body measurement, garment measurement, ease limit or height is not a number, is not positive (ease limits must be ≥ 0), or `min_ease_cm > max_ease_cm`;
+- a body measurement, garment measurement, ease limit or height is not a number, is not positive (ease limits must be ≥ 0), `min_ease_cm > max_ease_cm`, or a number is out of the accepted range (more than 24 digits or an extreme exponent);
 - an ease rule uses an unknown landmark or is duplicated;
 - a `profile` or `garment` argument names something that is not in the data (letter case and stray spaces are ignored).
 
